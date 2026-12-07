@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission réassort – CAP EPC</title>
+<style>
+/*
+VOICE  : clair, rassurant, professionnel. Un outil de travail pour des élèves de CAP : une consigne par écran, gros boutons.
+IDEA   : la réserve d'une supérette : marquages au sol jaune et noir, étiquettes de lots, bon de préparation, chariot.
+PICTURE: le plan cliquable de la réserve et du magasin, les étiquettes de lots, le chariot, le rayon vu de face, la scène de la réserve.
+COLOUR : anthracite #23272f, papier blanc, jaune sécurité #ffcc29 ; couleurs de zones imposées (bleu clair, bleu foncé, vert, violet, orange, gris).
+TYPE / LAYOUT : police système sans empattement, 18 px ; bandeau fixe en haut ; colonne centrale de 1120 px ; cibles tactiles de 48 px et plus.
+*/
+:root{
+  color-scheme: light;
+  --ink:#1d232c; --muted:#4a5462; --bg:#ecebe6; --paper:#fff; --line:#cfccc3;
+  --dark:#23272f; --dark2:#3a404b; --yellow:#ffcc29; --yellow-d:#c99700;
+  --ok:#17692e; --ok-bg:#e2f3e5; --ko:#b3261e; --ko-bg:#fbe6e4; --info:#1d4f91; --info-bg:#eaf2fc;
+  --z-froidpos:#a9d8f2; --z-froidpos-t:#0a3550;
+  --z-froidneg:#1f3f8f; --z-froidneg-t:#fff;
+  --z-fl:#93d18d; --z-fl-t:#103a10;
+  --z-dph:#6a43b0; --z-dph-t:#fff;
+  --z-epicerie:#f5a54a; --z-epicerie-t:#381d00;
+  --z-demarque:#a7a7a7; --z-demarque-t:#161616;
+}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 20px;border-radius:12px;border:2px solid var(--dark);background:#fff;color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none;touch-action:manipulation}
+.btn:hover{background:#f6f5f1}
+.btn.prim{background:var(--yellow);border-color:#14181e}
+.btn.prim:hover{background:#ffd75a}
+.btn.sombre{background:var(--dark);color:#fff}
+.btn.sombre:hover{background:#353b46}
+.btn.danger{background:var(--ko);border-color:var(--ko);color:#fff}
+.btn.petit{min-height:44px;padding:6px 14px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:4px solid #2563eb;outline-offset:2px}
+.lien{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:16px;padding:10px}
+.rayure{height:8px;background:repeating-linear-gradient(-45deg,var(--yellow) 0 14px,#1b1e24 14px 28px)}
+.ecran{display:none}.ecran.actif{display:block}
+.wrap{max-width:1120px;margin:0 auto;padding:16px clamp(12px,2.5vw,24px) 48px}
+.carte{background:var(--paper);border:1px solid #d8d5cc;border-radius:14px;padding:16px 18px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 6px 16px rgba(0,0,0,.05)}
+.muted{color:var(--muted)}
+.ok-t{color:var(--ok);font-weight:700}.ko-t{color:var(--ko);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<!-- ===================== ÉCRAN D'ACCUEIL ===================== -->
+<style>
+#ecran-accueil{min-height:100vh;background:var(--dark)}
+.facade{position:relative;padding:28px 16px 0;text-align:center;color:#fff}
+.enseigne{display:inline-block;background:#fff;color:var(--dark);border:6px solid var(--yellow);border-radius:14px;padding:10px 26px;font-size:clamp(26px,4.4vw,44px);font-weight:900;letter-spacing:.01em;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.store{height:46px;margin:22px auto 0;max-width:1000px;background:repeating-linear-gradient(90deg,var(--yellow) 0 56px,#fff 56px 112px);border-radius:0 0 22px 22px;clip-path:polygon(0 0,100% 0,100% 60%,97% 100%,93% 60%,89% 100%,85% 60%,81% 100%,77% 60%,73% 100%,69% 60%,65% 100%,61% 60%,57% 100%,53% 60%,49% 100%,45% 60%,41% 100%,37% 60%,33% 100%,29% 60%,25% 100%,21% 60%,17% 100%,13% 60%,9% 100%,5% 60%,0 100%)}
+.accueil-corps{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;max-width:1000px;margin:26px auto 0;padding:0 16px 30px;align-items:start}
+.accueil-corps h1{color:#fff;font-size:clamp(30px,4vw,46px)}
+.accueil-corps .intro{color:#dfe2e7;font-size:19px}
+.accueil-corps .intro b{color:var(--yellow)}
+.form-acc label{display:block;font-weight:800;margin:10px 0 6px}
+.form-acc input,.form-acc select{width:100%;min-height:54px;border:2px solid var(--dark);border-radius:12px;padding:8px 14px;font-size:20px;background:#fff}
+.form-acc .err{color:var(--ko);font-weight:700;min-height:1.5em;margin:4px 0 0}
+.form-acc .btn{width:100%;margin-top:14px;font-size:21px}
+.confid{font-size:15px;color:var(--muted);margin:12px 0 0}
+.pied-acc{text-align:center;padding:4px 0 24px}
+.pied-acc .lien{color:#b9bec7}
+.stock-off{background:#fff4d1;border:2px solid var(--yellow-d);border-radius:10px;padding:8px 12px;font-size:16px;margin-top:12px}
+@media(max-width:760px){.accueil-corps{grid-template-columns:1fr}}
+</style>
+<section id="ecran-accueil" class="ecran actif" aria-labelledby="titre-app">
+  <div class="facade">
+    <div class="enseigne" id="nom-magasin">Supérette du Marché</div>
+    <div class="store" aria-hidden="true"></div>
+  </div>
+  <div class="accueil-corps">
+    <div>
+      <h1 id="titre-app">Mission réassort : de la réserve au rayon</h1>
+      <p class="intro">Tu es équipier ou équipière du magasin. Tu prépares des commandes en <b>réserve</b>, puis tu remplis les <b>rayons</b>.</p>
+      <p class="intro">20 scénarios, 4 niveaux. Observe bien : c'est toi qui découvres les règles du métier.</p>
+    </div>
+    <form class="carte form-acc" id="form-acc" novalidate>
+      <label for="in-prenom">Prénom</label>
+      <input id="in-prenom" name="prenom" autocomplete="given-name" maxlength="30" required>
+      <p class="err" id="err-prenom" role="alert"></p>
+      <label for="in-classe">Classe</label>
+      <select id="in-classe" name="classe"></select>
+      <button class="btn prim" type="submit">Entrer dans le magasin ➜</button>
+      <p class="confid">🔒 Pas de nom de famille, pas de mot de passe. Rien n'est envoyé sur Internet : tes résultats restent sur cet appareil.</p>
+      <div class="stock-off" id="stock-off" hidden>⚠️ La sauvegarde n'est pas disponible sur cet appareil. L'application fonctionne, mais ne ferme pas la page avant la fin.</div>
+    </form>
+  </div>
+  <div class="pied-acc"><button class="lien" type="button" id="lien-prof">Espace enseignant</button></div>
+</section>
+
+<!-- ===================== ÉCRAN DE JEU ===================== -->
+<style>
+.bandeau{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff}
+.bandeau .in{max-width:1120px;margin:0 auto;padding:8px clamp(12px,2.5vw,24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.qui{font-weight:800;font-size:17px;line-height:1.2}
+.qui small{display:block;font-weight:500;color:#c4c9d1;font-size:14px}
+.prog{flex:1 1 170px;font-size:16px;font-weight:700}
+.prog .barre{height:10px;background:#4a515e;border-radius:6px;margin-top:4px;overflow:hidden}
+.prog .barre i{display:block;height:100%;background:var(--yellow);border-radius:6px;transition:width .4s}
+.jour{font-size:16px;line-height:1.1;background:#fff;color:var(--dark);border-radius:8px;padding:4px 10px;font-weight:800;white-space:nowrap}
+.jour small{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.chrono{font-size:14px;color:#aab0ba;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn-h{min-height:44px;padding:4px 12px;border-radius:10px;border:2px solid #5d6573;background:var(--dark2);color:#fff;font-weight:700;cursor:pointer;font-size:16px}
+.btn-h:hover{background:#4a515e}
+@media(max-width:700px){.chrono{display:none}}
+</style>
+<section id="ecran-jeu" class="ecran" aria-live="polite">
+  <header class="bandeau">
+    <div class="in">
+      <div class="qui" id="b-qui"></div>
+      <div class="prog"><span id="b-prog"></span><div class="barre" aria-hidden="true"><i id="b-barre" style="width:0"></i></div></div>
+      <div class="jour" id="b-jour" title="Date du jour dans le magasin"></div>
+      <div class="chrono" id="b-chrono" aria-label="Temps écoulé">⏱ 00:00</div>
+      <button class="btn-h" type="button" id="b-lexique">📖 Lexique</button>
+      <button class="btn-h" type="button" id="b-carnet">📒 Carnet de règles</button>
+    </div>
+    <div class="rayure"></div>
+  </header>
+  <main class="wrap" id="jeu"></main>
+</section>
+
+<!-- ===================== ÉCRAN DE FIN ===================== -->
+<section id="ecran-fin" class="ecran"><div class="wrap" id="fin"></div></section>
+
+<!-- ===================== ESPACE ENSEIGNANT ===================== -->
+<section id="ecran-prof" class="ecran"><div class="wrap" id="prof"></div></section>
+
+<!-- ===================== FENÊTRE INTÉGRÉE ===================== -->
+<style>
+.voile{position:fixed;inset:0;background:rgba(18,20,24,.62);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
+.voile.ouvert{display:flex}
+.modale{background:#fff;border:3px solid #111;border-radius:16px;width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.modale.large{max-width:1000px}
+.modale header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:2px solid #e3e1da}
+.modale header h2{margin:0;font-size:24px}
+.modale .corps{padding:16px 18px;overflow:auto}
+.modale footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:2px solid #e3e1da}
+.x{min-width:48px;min-height:48px;border-radius:10px;border:2px solid #111;background:#fff;font-size:22px;cursor:pointer}
+.lex dt{font-weight:800;font-size:20px;margin-top:12px}
+.lex dd{margin:2px 0 0}
+</style>
+<div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="m-titre">
+  <div class="modale" id="modale">
+    <header><h2 id="m-titre"></h2><button class="x" type="button" id="m-x" aria-label="Fermer">✖</button></header>
+    <div class="corps" id="m-corps"></div>
+    <footer id="m-pied"></footer>
+  </div>
+</div>
+
+<!-- ===================== STYLES DES ÉTAPES ===================== -->
+<style>
+.scen-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:6px 0 10px}
+.scen-tete h2{font-size:clamp(26px,3.2vw,34px);margin:0}
+.niv{display:inline-block;background:var(--dark);color:#fff;border-radius:8px;padding:2px 10px;font-size:15px;font-weight:700;margin-bottom:6px}
+.etape-n{font-weight:800;color:var(--muted);font-size:17px}
+.situation{display:flex;gap:14px;align-items:flex-start;background:#fff;border:2px solid var(--dark);border-radius:14px;padding:12px 16px}
+.situation .av{font-size:38px;line-height:1;flex:none}
+.situation p{margin:0}
+.situation .t{font-size:14px;font-weight:800;color:var(--muted);display:block}
+.evt{margin-top:12px;border:3px solid #111;border-radius:14px;background:#fff6d6;padding:12px 16px;position:relative;overflow:hidden;padding-left:30px}
+.evt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:repeating-linear-gradient(-45deg,var(--yellow) 0 10px,#1b1e24 10px 20px)}
+.evt strong{display:block;font-size:19px}
+.consigne{font-size:clamp(21px,2.4vw,25px);font-weight:800;margin:18px 0 4px}
+.aide{color:var(--muted);margin:0 0 12px;font-size:16px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.actions .raison{color:var(--muted);font-size:16px}
+.indice{margin-top:14px;background:var(--info-bg);border:2px solid var(--info);border-radius:12px;padding:12px 16px}
+.bonp{background:#fff;border:2px solid #333;border-radius:6px;margin-top:12px;overflow:hidden}
+.bonp summary{cursor:pointer;list-style:none}
+.bonp summary::-webkit-details-marker{display:none}
+.bonp:not([open]) summary .d::after{content:"  ▸ touche pour ouvrir";font-weight:600;font-size:15px}
+.bonp .h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;background:#f2f0ea;border-bottom:2px solid #333;padding:8px 14px;font-weight:800}
+.bonp table{width:100%;border-collapse:collapse}
+.bonp td,.bonp th{padding:7px 14px;border-bottom:1px solid #ddd;text-align:left}
+.bonp th{font-size:15px;color:var(--muted)}
+.bonp td.n,.bonp th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Éléments à déplacer et destinations */
+.banque{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f7f6f2;border:2px dashed #9a978e;border-radius:12px;padding:10px;min-height:72px;margin-bottom:12px}
+.banque .lbl{font-weight:800;font-size:16px;color:var(--muted);margin-right:4px}
+.it{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:6px 14px;border:2px solid #77756f;border-radius:12px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer;text-align:left;line-height:1.2;touch-action:manipulation}
+.it .em{font-size:26px;line-height:1}
+.it.mini{min-height:40px;padding:3px 10px;font-size:16px}
+.it.mini .em{font-size:20px}
+.it.sel{border-color:#111;box-shadow:0 0 0 4px var(--yellow);transform:translateY(-2px)}
+.it[draggable=true]{cursor:grab}
+.tag-sel{font-size:20px}
+.choix-actif .dst{outline:4px dashed var(--yellow-d);outline-offset:-6px;cursor:pointer}
+.dst.survol{outline:4px solid #111!important}
+.m-ok{border-color:var(--ok)!important;background:var(--ok-bg)!important;color:var(--ink)!important}
+.m-ko{border-color:var(--ko)!important;background:var(--ko-bg)!important;color:var(--ink)!important}
+.note-c{display:block;font-size:15px;font-weight:700;margin-top:2px}
+.note-c.ok{color:var(--ok)}.note-c.ko{color:var(--ko)}
+
+/* Plans */
+.plan{display:grid;gap:8px;padding:10px;background:#d6d2c7;border:5px solid #3b3f47;border-radius:12px}
+.plan-titre{font-weight:800;margin:4px 0 6px;font-size:17px}
+.plan.res{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"fp fn fl dm" "a b c dph" "mat mat mat quai"}
+.plan.surf{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"sal suc liq" "cre surg dph" "fl fl caisse"}
+.zn{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;min-height:112px;padding:10px 12px;border-radius:10px;border:2px solid rgba(0,0,0,.28);font:inherit;line-height:1.2;position:relative}
+.zn .zt{font-weight:800;font-size:18px}
+.zn .zd{font-size:15px}
+.zn .zi{font-size:24px}
+.zn .temp{font-size:15px;font-weight:800;background:rgba(255,255,255,.85);color:#111;border-radius:6px;padding:1px 7px}
+.zn .contenu{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+[data-dest]{cursor:pointer}
+.zn[data-dest]:hover{filter:brightness(1.05)}
+.zn.choisie{box-shadow:0 0 0 5px var(--yellow),0 0 0 7px #111}
+.c-froidpos{background:var(--z-froidpos);color:var(--z-froidpos-t)}
+.c-froidneg{background:var(--z-froidneg);color:var(--z-froidneg-t)}
+.c-fl{background:var(--z-fl);color:var(--z-fl-t)}
+.c-dph{background:var(--z-dph);color:var(--z-dph-t)}
+.c-epicerie{background:var(--z-epicerie);color:var(--z-epicerie-t)}
+.c-demarque{background:var(--z-demarque);color:var(--z-demarque-t)}
+.zn.dph-sep{border-left:10px solid #2b2f36}
+.deco{background:#f1eee6;border:2px dashed #8a877e;border-radius:10px;padding:8px 12px;font-size:15px;color:#333;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.deco b{font-size:16px}
+@media(max-width:640px){.plan.res{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"fp fn" "fl dm" "a b" "c dph" "mat mat" "quai quai"}.plan.surf{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"sal suc" "liq cre" "surg dph" "fl fl" "caisse caisse"}}
+
+/* Étiquettes de lots */
+.lots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 14px;padding-top:10px}
+.etq{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:2px solid #2c2c2c;border-radius:12px;padding:14px 14px 12px;cursor:pointer;font:inherit;line-height:1.25;touch-action:manipulation}
+.etq:hover{background:#fcfbf8}
+.etq.sel{box-shadow:0 0 0 5px var(--yellow),0 0 0 7px #111}
+.etq>span{display:block}
+.etq .p{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px}
+.etq .p .em{font-size:32px}
+.etq .meta{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:#333}
+.etq .lab{font-size:14px;color:#444;display:block}
+.etq .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center}
+.etq .meta{flex-wrap:wrap;column-gap:14px}
+.etq .recu{font-size:21px;font-weight:800}
+.etq .dt{border:2px solid #111;border-radius:8px;padding:6px 10px;background:#fffdf3}
+.etq .dt .big{display:block;font-size:27px;font-weight:900;letter-spacing:.01em}
+.etq .dt.sans{background:#f3f3f1;color:#333;font-style:italic;font-size:16px}
+.etq .meta,.etq .etat{display:flex}
+.etq .etat{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;line-height:1.2}
+.etq .etat svg{width:40px;height:44px;flex:none}
+.badge-d{position:absolute;top:-14px;right:10px;background:#111;color:#fff;border-radius:20px;padding:2px 12px;font-size:15px;font-weight:800}
+.dests-lot{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:8px;background:rgba(236,235,230,.96);border-top:3px solid #1b1e24;border-radius:12px 12px 0 0}
+.dl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:62px;border-radius:12px;border:3px solid #111;font-weight:800;cursor:pointer;font:inherit;font-weight:800;text-align:center;padding:6px}
+.dl .ic{font-size:22px;line-height:1}
+.dl small{font-weight:600;font-size:14px}
+.dl.d-prelever{background:#fff}
+.dl.d-demarque{background:var(--z-demarque);color:#111}
+.dl.d-reserve{background:#f6f5f1}
+
+/* Quantités */
+.qgrille{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.qlig .qn{font-weight:800;font-size:20px;display:flex;gap:10px;align-items:center}
+.qlig .qn .em{font-size:30px}
+.qlig dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 10px}
+.qlig dt{color:var(--muted)}
+.qlig dd{margin:0;font-weight:800;font-size:20px}
+.qlig label{display:block;font-weight:800;margin-bottom:6px}
+.stp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stp button{width:54px;height:54px;border-radius:12px;border:2px solid #111;background:#fff;font-size:28px;font-weight:800;cursor:pointer;line-height:1}
+.stp input{width:96px;height:54px;font-size:26px;font-weight:800;text-align:center;border:2px solid #111;border-radius:12px;background:#fff}
+.stp .u{font-weight:700}
+.cap{display:grid;gap:5px;background:#6b6f76;padding:8px;border-radius:8px;border-bottom:12px solid #4b4f56}
+.cap span{aspect-ratio:1;background:#f3f3ef;border-radius:5px;display:grid;place-items:center;font-size:clamp(16px,2.4vw,26px)}
+.cap span.vide{background:#c9c7c0;box-shadow:inset 0 0 0 2px #9d9a92}
+.capbloc{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}
+.capbloc .leg{font-size:18px}
+.capbloc .leg b{font-size:22px}
+@media(max-width:640px){.capbloc{grid-template-columns:1fr}}
+
+/* Bon : statuts */
+.blig{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr);gap:10px 16px;align-items:center;padding:12px 0;border-bottom:2px solid #e3e1da}
+.blig:last-child{border-bottom:0}
+.blig .qn{font-weight:800;font-size:20px}
+.blig .inf{font-size:16px}
+.statuts{display:flex;flex-wrap:wrap;gap:8px}
+.statuts button{min-height:50px;border-radius:12px;border:2px solid #77756f;background:#fff;padding:6px 14px;font-weight:800;cursor:pointer}
+.statuts button.on{border-color:#111;box-shadow:0 0 0 4px var(--yellow)}
+.manque{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
+@media(max-width:700px){.blig{grid-template-columns:1fr}}
+
+/* Chariot */
+.chariot{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.3fr);gap:18px;align-items:end;padding:10px 8px 0 34px}
+.cadre{position:relative;border:7px solid #555b64;border-radius:8px;background:#e9ebee}
+.cadre::before{content:"";position:absolute;left:-30px;top:-34px;width:9px;height:120px;background:#555b64;border-radius:5px}
+.cadre::after{content:"";position:absolute;left:-30px;top:-34px;width:30px;height:9px;background:#555b64;border-radius:5px}
+.niv-ch{display:block;min-height:96px;border:0;border-bottom:8px solid #555b64;background:transparent;text-align:left;padding:8px 10px;font:inherit}
+.niv-ch:last-child{border-bottom:0}
+.niv-ch .nl{font-weight:800;font-size:16px;color:#333}
+.niv-ch .contenu,.bac-ch .contenu{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+button.niv-ch,button.bac-ch{cursor:pointer}
+.roues{display:flex;justify-content:space-between;padding:0 24px;margin-top:-4px}
+.roue{width:38px;height:38px;border-radius:50%;background:#2b2b2b;border:7px solid #8a8f97}
+.bac-ch{display:block;min-height:150px;border:6px solid #444;border-top-width:3px;border-radius:4px 4px 16px 16px;background:#f3eee2;text-align:left;padding:8px 10px;font:inherit}
+.bac-ch .nl{font-weight:800;font-size:16px}
+@media(max-width:640px){.chariot{grid-template-columns:1fr}}
+
+/* Rayon vu de face */
+.rf-titre{font-weight:800;margin:0 0 6px}
+.rayon-face{background:#5e636b;padding:10px;border-radius:10px 10px 4px 4px}
+.etage{display:block;min-height:118px;background:#f4f4f1;border:0;border-bottom:12px solid #9298a1;border-radius:4px;margin-bottom:10px;text-align:left;padding:8px 10px;font:inherit}
+.etage:last-child{margin-bottom:0}
+.etage.fond{margin-inline:5%;background:#e3e3dd}
+.etage .nl{font-weight:800;font-size:16px;color:#333}
+.etage .contenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button.etage{cursor:pointer}
+.client{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;color:var(--muted);margin:6px 0 12px;font-size:16px}
+.fside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.fz{display:block;min-height:104px;border:3px solid #333;border-radius:12px;text-align:left;padding:8px 10px;font:inherit;background:#fff}
+.fz .nl{font-weight:800;font-size:16px}
+.fz .contenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button.fz{cursor:pointer}
+.fz.retirer{background:#ececec}
+.fc{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:6px 12px;border:2px solid #77756f;border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:left;line-height:1.2}
+.fc .n{font-weight:800;display:flex;gap:8px;align-items:center}
+.fc .n .em{font-size:24px}
+.fc .d{font-size:19px;font-weight:900}
+.fc.sel{box-shadow:0 0 0 4px var(--yellow);border-color:#111}
+.bac-fl{display:block;background:#8a6440;border:0;border-radius:12px;padding:12px;font:inherit;text-align:left}
+.bac-fl .nl{color:#fff;font-weight:800;font-size:16px}
+.bac-fl .contenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:6px}
+button.bac-fl{cursor:pointer}
+.fruit{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff8ee;border:2px solid #b49a7a;border-radius:12px;padding:6px 4px;cursor:pointer;font:inherit;text-align:center;line-height:1.15}
+.fruit svg{width:58px;height:58px}
+.fruit .n{font-weight:800;font-size:15px}
+.fruit .e{font-size:14px;color:#333}
+.fruit.sel{box-shadow:0 0 0 4px var(--yellow);border-color:#111}
+.fz .contenu .fruit{min-width:104px}
+
+/* Ordre */
+.ordre{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.slots{display:grid;gap:8px}
+.slot{display:flex;align-items:center;gap:10px;min-height:64px;border:2px dashed #8a877e;border-radius:12px;padding:6px 10px;background:#fff;text-align:left;font:inherit}
+button.slot{cursor:pointer}
+.slot .num{width:42px;height:42px;border-radius:50%;background:var(--dark);color:#fff;font-weight:900;display:grid;place-items:center;flex:none;font-size:20px}
+.slot .vide{color:#77756f;font-style:italic;font-size:16px}
+.banque-v{display:grid;gap:8px;align-content:start;background:#f7f6f2;border:2px dashed #9a978e;border-radius:12px;padding:10px;min-height:80px}
+.banque-v .lbl{font-weight:800;font-size:16px;color:var(--muted)}
+@media(max-width:700px){.ordre{grid-template-columns:1fr}}
+
+/* QCM */
+.opts{display:grid;gap:10px;max-width:860px}
+.opt{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 16px;border:2px solid #77756f;border-radius:12px;background:#fff;text-align:left;cursor:pointer;font:inherit;line-height:1.3;width:100%}
+.opt .box{width:32px;height:32px;border:3px solid #222;border-radius:50%;display:grid;place-items:center;flex:none;background:#fff}
+.opt.multi .box{border-radius:7px}
+.opt:disabled,.statuts button:disabled{opacity:1;color:inherit;cursor:default}
+.opt.on{border-color:#111;box-shadow:0 0 0 4px var(--yellow)}
+.opt.on .box::after{content:"";width:16px;height:16px;background:#111;border-radius:inherit}
+.opt.multi.on .box::after{border-radius:3px}
+
+/* Classement */
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cat{display:flex;flex-direction:column;gap:6px;min-height:130px;border-radius:12px;border:3px solid #333;background:#fff;padding:0 0 10px;text-align:left;font:inherit;overflow:hidden}
+button.cat{cursor:pointer}
+.cat .ch{padding:8px 12px;font-weight:800;font-size:17px;border-bottom:2px solid rgba(0,0,0,.25);line-height:1.2}
+.cat .contenu{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px}
+.cat.neutre .ch{background:#f1eee6}
+.it .det{display:block;font-size:14px;font-weight:600;color:#333}
+
+/* Chasse */
+.scene{background:#fff;border:3px solid #333;border-radius:12px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.hs{cursor:pointer}
+.hs .hit{fill:transparent}
+.hs:focus{outline:none}
+.hs:focus-visible .hit{stroke:#2563eb;stroke-width:5}
+.hs .mk{display:none}
+.hs.on .mk{display:inline}
+.cpt{font-weight:800;margin:10px 0 0}
+
+/* Correction */
+.correc{margin-top:20px;background:#fff;border:3px solid var(--dark);border-radius:14px;padding:14px 18px}
+.correc h3{font-size:22px}
+.crit{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.crit li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.crit li.ok{background:var(--ok-bg)}
+.crit li.ko{background:var(--ko-bg)}
+.crit .ic{flex:none;font-size:20px;line-height:1.3}
+.crit .tx b{font-weight:800}
+.crit .dt{display:block;font-size:16px;color:#333}
+.bilan-e{margin:10px 0 0;font-weight:800}
+.aobs{margin-top:14px;background:var(--info-bg);border:2px solid var(--info);border-radius:14px;padding:12px 16px}
+.aobs h3{font-size:20px;margin-bottom:4px}
+.regle{margin-top:16px;background:#fff7d1;border:3px solid #111;border-radius:14px;padding:14px 18px}
+.regle h3{font-size:24px}
+.regle p{font-size:20px;font-weight:600;margin:.2em 0}
+.fin-sc{max-width:860px;margin:0 auto}
+.fin-sc .score{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 6px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid #333;border-radius:30px;padding:4px 14px;font-weight:800}
+.bilan{margin-top:16px;background:#fff;border:3px solid var(--dark);border-radius:14px;padding:14px 18px}
+.carnet-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.carnet-l li{background:#fff7d1;border:2px solid #111;border-radius:12px;padding:10px 14px}
+.carnet-l li b{display:block}
+.carnet-l li small{color:var(--muted);font-size:14px}
+.intro-j{max-width:820px;margin:10px auto 0}
+.intro-j ul{padding-left:0;list-style:none;display:grid;gap:10px}
+.intro-j li{background:#fff;border:2px solid #d8d5cc;border-radius:12px;padding:10px 14px}
+</style>
+
+<!-- ===================== STYLES FIN, ENSEIGNANT, IMPRESSION ===================== -->
+<style>
+.fin-tete{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-top:10px}
+.fiche{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:17px}
+.note-g{background:var(--dark);color:#fff;border-radius:16px;padding:14px 22px;text-align:center}
+.note-g .v{font-size:clamp(40px,6vw,58px);font-weight:900;line-height:1;color:var(--yellow)}
+.note-g .a{font-weight:800;font-size:19px;margin-top:4px}
+.fin-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.fin-grille{grid-template-columns:1fr}}
+.tab{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
+.tab th,.tab td{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left}
+.tab th{background:#f2f0ea}
+.tab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tab tfoot td{font-weight:900;border-top:2px solid #333}
+.comp{display:grid;gap:10px}
+.comp .l{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:16px}
+.bar{height:16px;background:#e4e1d8;border-radius:8px;overflow:hidden;border:1px solid #bdb9ae}
+.bar i{display:block;height:100%;background:var(--dark);border-radius:8px}
+.boutons-fin{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
+.print-only{display:none}
+.prof-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.prof-outils select{min-height:48px;border:2px solid #111;border-radius:10px;padding:4px 10px;background:#fff}
+.tab.prof tbody tr{cursor:pointer}
+.tab.prof tbody tr:hover{background:#fff7d1}
+.tab.prof th button{background:none;border:0;font-weight:800;cursor:pointer;padding:4px 0;min-height:40px}
+.code-in{width:100%;min-height:54px;border:2px solid #111;border-radius:12px;padding:8px 14px;font-size:20px}
+textarea.csv{width:100%;min-height:180px;font:14px/1.4 ui-monospace,Consolas,monospace;border:2px solid #333;border-radius:10px;padding:8px}
+.scroll{overflow-x:auto}
+
+@media print{
+  @page{size:A4 portrait;margin:9mm}
+  body{background:#fff!important;font-size:9.5pt;line-height:1.3}
+  *{box-shadow:none!important;color:#000!important;background:transparent!important;text-shadow:none!important}
+  .ecran,.voile,.no-print{display:none!important}
+  #ecran-fin{display:block!important}
+  .wrap{padding:0;max-width:none}
+  .print-only{display:block}
+  h1{font-size:15pt;margin:0 0 2mm}
+  h2,h3{font-size:11pt;margin:0 0 1.5mm}
+  .fin-tete{margin:0;gap:4mm;flex-wrap:nowrap}
+  .fin-tete .fiche{flex:1}
+  .fiche{font-size:9.5pt;gap:1mm 5mm}
+  .note-g{border:2px solid #000;padding:2mm 5mm}
+  .note-g .v{font-size:22pt}
+  .note-g .a{font-size:10pt}
+  .fin-grille{grid-template-columns:1fr 1fr;gap:5mm;margin-top:3mm}
+  .tab{font-size:8.5pt}
+  .tab th,.tab td{padding:.4mm 1.6mm;border:1px solid #000}
+  .comp{gap:1.5mm}.comp .l{font-size:8.5pt}
+  .bar{height:3mm;border:1px solid #000}
+  .bar i{background:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .carnet-p{margin-top:4mm}
+  .carnet-p ol{columns:2;column-gap:7mm;margin:0;padding-left:5mm;font-size:8pt;line-height:1.25}
+  .carnet-p li{break-inside:avoid;margin-bottom:1.3mm}
+  .carnet-l{gap:1.2mm}
+  .carnet-l li{border:1px solid #000;padding:1mm 2mm;font-size:8pt;break-inside:avoid}
+  .carnet-l li small{font-size:7pt}
+}
+</style>
+<script>
+/* =====================================================================
+   MISSION RÉASSORT – CAP EPC
+   Application autonome : HTML + CSS + JavaScript, sans bibliothèque,
+   sans image ni police externe. Fonctionne hors ligne.
+   =====================================================================
+
+   ⚙️  PARAMÈTRES MODIFIABLES PAR L'ENSEIGNANT
+   ===================================================================== */
+const NOM_MAGASIN  = "Supérette du Marché";
+const DATE_DU_JOUR = "14/12/2026";            // date fictive « aujourd'hui » (jj/mm/aaaa), utilisée par tous les scénarios
+const CLASSES      = ["2nde CAP EPC", "Terminale CAP EPC"];
+const CODE_PROF    = "EPC2026";               // code de l'espace enseignant
+
+/* =====================================================================
+   📦 PLAN DU MAGASIN (ne pas changer les identifiants « id »)
+   couleur : froidpos = bleu clair, froidneg = bleu foncé, fl = vert,
+             dph = violet, epicerie = orange, demarque = gris
+   ===================================================================== */
+const ZONES_RESERVE = [
+  { id:"froid_pos", aire:"fp",  nom:"Chambre froide positive", detail:"Crèmerie et produits frais", icone:"❄️", couleur:"froidpos", temp:"🌡️ 0 à +4 °C" },
+  { id:"froid_neg", aire:"fn",  nom:"Chambre froide négative", detail:"Surgelés", icone:"🧊", couleur:"froidneg", temp:"🌡️ –18 °C" },
+  { id:"fl",        aire:"fl",  nom:"Zone fruits et légumes", detail:"Caisses de fruits et légumes", icone:"🥕", couleur:"fl" },
+  { id:"demarque",  aire:"dm",  nom:"Zone Démarque / casse", detail:"Produits mis de côté", icone:"🗑️", couleur:"demarque" },
+  { id:"allee_a",   aire:"a",   nom:"Allée A", detail:"Épicerie salée", icone:"🥫", couleur:"epicerie" },
+  { id:"allee_b",   aire:"b",   nom:"Allée B", detail:"Épicerie sucrée", icone:"🍪", couleur:"epicerie" },
+  { id:"allee_c",   aire:"c",   nom:"Allée C", detail:"Liquides", icone:"💧", couleur:"epicerie" },
+  { id:"dph",       aire:"dph", nom:"Zone DPH", detail:"Droguerie, parfumerie, hygiène – séparée de l'alimentaire", icone:"🧴", couleur:"dph" },
+];
+const RAYONS = [
+  { id:"r_salee",    aire:"sal",  nom:"Épicerie salée", icone:"🥫", couleur:"epicerie" },
+  { id:"r_sucree",   aire:"suc",  nom:"Épicerie sucrée", icone:"🍪", couleur:"epicerie" },
+  { id:"r_liquides", aire:"liq",  nom:"Liquides", icone:"💧", couleur:"epicerie" },
+  { id:"r_cremerie", aire:"cre",  nom:"Crèmerie / produits frais", icone:"🧀", couleur:"froidpos" },
+  { id:"r_surgeles", aire:"surg", nom:"Surgelés", icone:"🧊", couleur:"froidneg" },
+  { id:"r_dph",      aire:"dph",  nom:"DPH", icone:"🧴", couleur:"dph" },
+  { id:"r_fl",       aire:"fl",   nom:"Fruits et légumes", icone:"🍎", couleur:"fl" },
+];
+
+/* =====================================================================
+   📒 RÈGLES (affichées dans « 📌 La règle » et dans le Carnet de règles)
+   ===================================================================== */
+const REGLES = {
+  emplacement:  { nom:"Chaque produit à sa place", texte:"Chaque famille de produits a un emplacement précis, en réserve comme en rayon. Les produits d'entretien sont toujours séparés des aliments." },
+  colis:        { nom:"Des unités aux colis", texte:"Nombre de colis = quantité demandée ÷ PCB." },
+  reassort:     { nom:"Calculer le réassort", texte:"Quantité à réassortir = capacité du rayon – stock restant en rayon." },
+  fifo:         { nom:"FIFO", texte:"FIFO (First In, First Out) : premier entré, premier sorti. Pour les produits sans date, on prend d'abord le lot reçu le plus tôt." },
+  fefo:         { nom:"FEFO", texte:"FEFO (First Expired, First Out) : premier périmé, premier sorti. Pour un produit daté, la date limite compte plus que la date d'arrivée." },
+  rotation:     { nom:"La rotation en rayon", texte:"Rotation : la date la plus courte va devant, à portée de main du client. Les produits qui arrivent vont derrière." },
+  non_conforme: { nom:"Produit non conforme", texte:"Une boîte bombée ou cabossée, un emballage percé ou déchiré ne vont jamais en rayon. On les met à l'écart et on les passe en démarque." },
+  dlc_depassee: { nom:"DLC dépassée", texte:"Un produit dont la DLC est dépassée est interdit à la vente. On le retire immédiatement, on le signale au responsable et on le passe en démarque." },
+  dlc_ddm:      { nom:"DLC et DDM", texte:"La DLC (« À consommer jusqu'au ») est une date impérative, liée à la santé du client : elle concerne les produits très périssables. La DDM (« À consommer de préférence avant ») est une date indicative, liée à la qualité : elle concerne les produits secs et les conserves. Le FEFO s'applique aux deux." },
+  fl:           { nom:"Fruits et légumes", texte:"On trie avant de réassortir. FIFO pour ces produits non datés. Les fruits se manipulent avec délicatesse : les nouveaux au fond, les anciens au-dessus." },
+  chariot:      { nom:"Charger le chariot", texte:"Lourd en bas, fragile en haut, produits d'entretien dans le bac séparé des aliments. Le froid se prélève en dernier." },
+  froid:        { nom:"La chaîne du froid", texte:"La chaîne du froid ne doit jamais être rompue. On range toujours le froid en premier (surgelés, puis frais, puis sec) et on referme les chambres froides." },
+  reserve:      { nom:"Une réserve bien tenue", texte:"En réserve : rien au sol, l'entretien est séparé des aliments, les chambres froides restent fermées et les déchets sont tenus à l'écart." },
+  port:         { nom:"Porter sans se blesser", texte:"Les bons gestes (genoux pliés, dos droit, charge près du corps), le bon matériel (transpalette, escabeau), et le lourd en bas." },
+  reflexes:     { nom:"Les bons réflexes", texte:"Porter les EPI, utiliser le cutter de sécurité, garder les issues de secours toujours dégagées, se laver les mains avant de toucher des denrées." },
+  ecarts:       { nom:"Les écarts sur le bon", texte:"Tout écart est noté sur le bon (partiel, rupture) et signalé au responsable. On ne remplace jamais un produit sans accord." },
+};
+
+/* =====================================================================
+   📖 LEXIQUE : le sens des mots, jamais les règles (FIFO et FEFO n'y sont pas)
+   ===================================================================== */
+const LEXIQUE = [
+  ["Bon de préparation", "Liste des produits et des quantités à aller chercher en réserve."],
+  ["Chambre froide négative", "Pièce réfrigérée où la température reste en dessous de 0 °C."],
+  ["Chambre froide positive", "Pièce réfrigérée où la température reste au-dessus de 0 °C."],
+  ["DDM", "Date de Durabilité Minimale. Sur l'étiquette, elle suit la mention « À consommer de préférence avant »."],
+  ["Démarque", "Marchandise perdue pour le magasin : produits cassés, abîmés, volés… qui ne seront pas vendus. La zone Démarque est l'endroit de la réserve où on les met de côté."],
+  ["DLC", "Date Limite de Consommation. Sur l'étiquette, elle suit la mention « À consommer jusqu'au »."],
+  ["EPI", "Équipements de Protection Individuelle : ce que l'on porte sur soi pour se protéger des blessures."],
+  ["Facing", "La façade du rayon, ce que le client voit en face de lui. Un facing = un produit visible au bord de l'étagère."],
+  ["Lot", "Groupe de produits fabriqués ensemble. Ils ont le même numéro de lot et les mêmes dates."],
+  ["PCB", "« Par Combien » : nombre d'unités dans un colis. Exemple : PCB 6 = 6 unités dans le colis."],
+  ["Prélever", "Prendre un produit en réserve pour le mettre sur le chariot."],
+  ["Réassort", "Action de remettre des produits en rayon pour le remplir à nouveau."],
+  ["Réserve", "Local où l'on stocke la marchandise avant de la mettre en rayon. Les clients n'y entrent pas."],
+  ["Rupture", "Un produit est en rupture quand il n'y en a plus du tout."],
+  ["Surface de vente", "La partie du magasin où les clients font leurs achats : les rayons."],
+];
+
+/* =====================================================================
+   🎬 LES 20 SCÉNARIOS (l'ordre du tableau = l'ordre du jeu)
+
+   Champs d'un scénario :
+     titre, niveau (1 à 4), competences (C1 à C5),
+     situation : texte de départ,
+     bon : (facultatif) bon de préparation affiché [{produit, quantite, pcb}],
+     regle : identifiant d'une règle de REGLES (null = pas de nouvelle règle),
+     bilan : true pour les missions (bilan des règles appliquées / oubliées),
+     etapes : liste des étapes.
+
+   Champs communs d'une étape :
+     type, consigne (UNE action), observer (indice 🔍), aObserver (« Ce qu'il fallait observer »),
+     regle (règle appliquée, pour le bilan), evenement (facultatif : texte d'un événement imprévu).
+
+   Types d'étapes et données attendues :
+     zone / rayon : produits [{id, nom, emoji, cible}]  (cible = id de ZONES_RESERVE ou de RAYONS)
+     lot          : produit {nom, emoji, forme:"boite"|"colis"}, lots [{id, numero, recu, typeDate:"DLC"|"DDM"|null, date, quantite, etat}]
+                    etat : "ok" | "bombee" | "cabossee" | "dechire".
+                    ➜ La bonne réponse est CALCULÉE automatiquement à partir de DATE_DU_JOUR :
+                      démarque = état non conforme ou DLC dépassée ;
+                      lot à prélever = parmi les lots conformes, la date limite la plus proche (FEFO),
+                      sinon la date de réception la plus ancienne (FIFO).
+                      Si vous changez les dates, évitez deux lots à égalité.
+     quantite     : lignes [{id, nom, emoji, infos:[[libellé, valeur]], question, attendu, unite, regle}], visuel (facultatif)
+     bon          : lignes [{id, nom, emoji, demande, trouve, attendu:"preleve"|"partiel"|"rupture", manque}]
+     chariot      : produits [{id, nom, emoji, info, accepte:["bas","milieu","haut","bac"]}]
+     facing       : rayon, zones (["devant","derriere","retirer"] ou ["bac","retirer"]),
+                    cartes [{id, nom, emoji, date, depart, attendu}] ; pour les fruits : fruit, defaut, etatTexte
+     ordre        : items [{id, texte, rang}]  (même rang = ordre libre entre ces items)
+     qcm          : choix [{texte, ok:true|false}], multiple:true|false
+     chasse       : elements [{id, nom, anomalie:true|false, explication}] (le dessin de la scène est fixe)
+     classement   : categories [{id, nom, couleur}], items [{id, nom, emoji, detail, cat}]
+   ===================================================================== */
+const SCENARIOS = [
+
+/* ───────────── NIVEAU 1 – JE ME REPÈRE ───────────── */
+{
+  titre:"Trouver sa place", niveau:1, competences:["C2"], regle:"emplacement",
+  situation:"C'est ton premier jour au magasin. Une livraison vient d'arriver. Le responsable te demande de ranger 6 produits.",
+  etapes:[
+    { type:"zone", regle:"emplacement",
+      consigne:"Range chaque produit dans sa zone de la réserve.",
+      produits:[
+        { id:"pates",   nom:"Pâtes",            emoji:"🍝", cible:"allee_a" },
+        { id:"eau",     nom:"Eau minérale",     emoji:"💧", cible:"allee_c" },
+        { id:"lessive", nom:"Lessive",          emoji:"🧺", cible:"dph" },
+        { id:"yaourts", nom:"Yaourts nature",   emoji:"🥛", cible:"froid_pos" },
+        { id:"pommes",  nom:"Pommes",           emoji:"🍎", cible:"fl" },
+        { id:"pizzas",  nom:"Pizzas surgelées", emoji:"🍕", cible:"froid_neg" },
+      ],
+      observer:"Lis le nom complet de chaque zone sur le plan. Pour chaque produit, demande-toi : est-ce qu'il se mange ? Doit-il rester au froid ?",
+      aObserver:"Chaque zone porte un nom : épicerie salée, liquides, froid… Les yaourts ont besoin de froid (0 à +4 °C), les pizzas surgelées de grand froid (–18 °C). La lessive ne se mange pas : elle va en zone DPH, à l'écart des aliments." },
+    { type:"classement", regle:"emplacement",
+      consigne:"Associe chaque produit à son rayon dans le magasin.",
+      categories: RAYONS.map(r => ({ id:r.id, nom:r.icone + " " + r.nom, couleur:r.couleur })),
+      items:[
+        { id:"pates",   nom:"Pâtes",            emoji:"🍝", cat:"r_salee" },
+        { id:"eau",     nom:"Eau minérale",     emoji:"💧", cat:"r_liquides" },
+        { id:"lessive", nom:"Lessive",          emoji:"🧺", cat:"r_dph" },
+        { id:"yaourts", nom:"Yaourts nature",   emoji:"🥛", cat:"r_cremerie" },
+        { id:"pommes",  nom:"Pommes",           emoji:"🍎", cat:"r_fl" },
+        { id:"pizzas",  nom:"Pizzas surgelées", emoji:"🍕", cat:"r_surgeles" },
+      ],
+      observer:"Compare les noms des rayons avec ceux des zones de la réserve.",
+      aObserver:"Le magasin est organisé comme la réserve : chaque famille a son rayon. Ce que tu prends dans une zone de la réserve va dans le rayon de la même famille." },
+  ]
+},
+{
+  titre:"Des unités aux colis", niveau:1, competences:["C1"], regle:"colis",
+  situation:"Le responsable te remet un bon de préparation. Les quantités sont écrites en unités. En réserve, les produits sont rangés en colis.",
+  etapes:[
+    { type:"quantite", regle:"colis",
+      consigne:"Calcule le nombre de colis à prendre pour chaque produit.",
+      lignes:[
+        { id:"riz",   nom:"Riz 1 kg",   emoji:"🍚", infos:[["Quantité demandée","12 paquets"],["PCB","6"]],  question:"Colis à prendre", attendu:2, unite:"colis" },
+        { id:"huile", nom:"Huile 1 L",  emoji:"🌻", infos:[["Quantité demandée","6 bouteilles"],["PCB","6"]], question:"Colis à prendre", attendu:1, unite:"colis" },
+        { id:"sucre", nom:"Sucre 1 kg", emoji:"🍬", infos:[["Quantité demandée","20 paquets"],["PCB","10"]], question:"Colis à prendre", attendu:2, unite:"colis" },
+      ],
+      observer:"Regarde le PCB : combien d'unités y a-t-il dans un seul colis ?",
+      aObserver:"Un colis de riz contient 6 paquets. Pour 12 paquets, il faut 2 colis : 12 ÷ 6 = 2. Huile : 6 ÷ 6 = 1 colis. Sucre : 20 ÷ 10 = 2 colis." },
+  ]
+},
+{
+  titre:"Combien en rayon ?", niveau:1, competences:["C1"], regle:"reassort",
+  situation:"Le rayon thon est presque vide. Avant d'aller en réserve, tu dois savoir combien de boîtes apporter.",
+  etapes:[
+    { type:"quantite", regle:"reassort",
+      consigne:"Calcule le nombre de boîtes de thon à apporter pour remplir le rayon.",
+      visuel:{ nom:"Rayon thon", emoji:"🐟", capacite:30, reste:6, colonnes:10, unite:"boîtes" },
+      lignes:[
+        { id:"boites", nom:"Thon au naturel", emoji:"🐟", infos:[["Capacité du rayon","30 boîtes"],["Il reste en rayon","6 boîtes"]], question:"Boîtes à apporter", attendu:24, unite:"boîtes" },
+      ],
+      observer:"Compte les places vides dans le rayon.",
+      aObserver:"Le rayon peut contenir 30 boîtes. Il en reste 6. Il manque donc 30 – 6 = 24 boîtes." },
+    { type:"quantite", regle:"colis",
+      consigne:"Calcule le nombre de colis de thon à prendre en réserve.",
+      lignes:[
+        { id:"colis", nom:"Thon au naturel", emoji:"🐟", infos:[["Boîtes à apporter","24 boîtes"],["PCB","12"]], question:"Colis à prendre", attendu:2, unite:"colis" },
+      ],
+      observer:"Regarde le PCB : combien de boîtes y a-t-il dans un colis ?",
+      aObserver:"Un colis contient 12 boîtes. 24 ÷ 12 = 2 colis. Le rayon sera plein, sans boîte en trop." },
+  ]
+},
+
+/* ───────────── NIVEAU 2 – JE FAIS TOURNER LES PRODUITS ───────────── */
+{
+  titre:"Le premier arrivé", niveau:2, competences:["C3"], regle:"fifo",
+  situation:"Le rayon liquide vaisselle est presque vide. Le responsable te demande d'aller chercher un colis en réserve.",
+  etapes:[
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve où se trouve le liquide vaisselle.",
+      produits:[ { id:"lv", nom:"Liquide vaisselle", emoji:"🧽", cible:"dph" } ],
+      observer:"Lis le nom complet de chaque zone. À quoi sert ce produit ?",
+      aObserver:"Le liquide vaisselle est un produit d'entretien (droguerie). Il est rangé en zone DPH, à l'écart des aliments." },
+    { type:"lot", regle:"fifo",
+      consigne:"Choisis le colis à prélever.",
+      produit:{ nom:"Liquide vaisselle 500 mL", emoji:"🧽", forme:"colis", pcb:12 },
+      lots:[
+        { id:"l1", numero:"2311", recu:"02/11/2026", typeDate:null, date:null, quantite:"1 colis (12 flacons)", etat:"ok" },
+        { id:"l2", numero:"2611", recu:"28/11/2026", typeDate:null, date:null, quantite:"1 colis (12 flacons)", etat:"ok" },
+        { id:"l3", numero:"2912", recu:"10/12/2026", typeDate:null, date:null, quantite:"1 colis (12 flacons)", etat:"ok" },
+      ],
+      observer:"Ce produit n'a pas de date limite. Regarde les autres dates écrites sur les étiquettes.",
+      aObserver:"Les trois colis sont identiques et sans date limite. Seule la date de réception change : le colis reçu le 02/11 attend depuis le plus longtemps. C'est lui qui doit partir en premier." },
+  ]
+},
+{
+  titre:"Le piège des dates", niveau:2, competences:["C3"], regle:"fefo",
+  situation:"Le responsable du rayon crèmerie te remet ce bon : 1 colis de yaourts nature.",
+  etapes:[
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve où se trouvent les yaourts.",
+      produits:[ { id:"yn", nom:"Yaourts nature", emoji:"🥛", cible:"froid_pos" } ],
+      observer:"Regarde les températures affichées sur le plan. Un yaourt peut-il rester au chaud ?",
+      aObserver:"Les yaourts sont des produits frais. Ils sont stockés en chambre froide positive, entre 0 et +4 °C." },
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de yaourts à prélever.",
+      produit:{ nom:"Yaourts nature ×12", emoji:"🥛", forme:"colis", pcb:12 },
+      lots:[
+        { id:"A", numero:"4512", recu:"12/12/2026", typeDate:"DLC", date:"22/12/2026",  quantite:"1 colis (12 pots)", etat:"ok" },
+        { id:"B", numero:"4498", recu:"08/12/2026", typeDate:"DLC", date:"26/12/2026",  quantite:"1 colis (12 pots)", etat:"ok" },
+        { id:"C", numero:"4530", recu:"13/12/2026", typeDate:"DLC", date:"03/01/2027",  quantite:"1 colis (12 pots)", etat:"ok" },
+      ],
+      observer:"Ne regarde pas seulement la date de réception. Compare toutes les dates de chaque étiquette.",
+      aObserver:"Le lot 4498, reçu le 08/12, est arrivé en premier… mais il périme le 26/12. Le lot 4512 périme avant lui, le 22/12. Pour un yaourt, c'est la date « À consommer jusqu'au » qui compte : on prend le lot qui périme en premier." },
+  ]
+},
+{
+  titre:"Qui va devant ?", niveau:2, competences:["C3"], regle:"rotation",
+  situation:"Tu arrives au rayon jus de fruits. Les clients ont pris les briques de devant : il reste 4 briques au fond. Tu as 6 briques neuves sur ton chariot.",
+  etapes:[
+    { type:"facing", regle:"rotation",
+      consigne:"Range les briques de jus d'orange dans le rayon.",
+      rayon:"Rayon jus de fruits",
+      zones:["derriere","devant","retirer"],
+      cartes:[
+        { id:"anc", nom:"4 briques de jus d'orange", emoji:"🍊", date:"DDM 15/01/2027", depart:"derriere", attendu:"devant" },
+        { id:"nouv", nom:"6 briques de jus d'orange", emoji:"🍊", date:"DDM 20/03/2027", depart:"chariot", attendu:"derriere" },
+      ],
+      observer:"Compare les dates des briques. Puis pense au client : quelle brique prend-il en premier ?",
+      aObserver:"Le client prend la brique la plus proche de lui, devant. Les anciennes briques (15/01/2027) doivent être vendues avant les nouvelles (20/03/2027) : on les avance devant, et on met les nouvelles derrière." },
+  ]
+},
+{
+  titre:"Boîte suspecte", niveau:2, competences:["C3","C4"], regle:"non_conforme",
+  situation:"Le rayon conserves a besoin de haricots verts. Tu vas les chercher en allée A.",
+  etapes:[
+    { type:"lot", regle:"fefo",
+      consigne:"Prépare les haricots verts à prélever.",
+      produit:{ nom:"Haricots verts 400 g", emoji:"🥫", forme:"boite", pcb:12 },
+      lots:[
+        { id:"h1", numero:"7720", recu:"20/10/2026", typeDate:"DDM", date:"06/2028", quantite:"11 boîtes", etat:"ok" },
+        { id:"h2", numero:"7720", recu:"20/10/2026", typeDate:"DDM", date:"06/2028", quantite:"1 boîte",   etat:"bombee" },
+        { id:"h3", numero:"7804", recu:"05/12/2026", typeDate:"DDM", date:"11/2028", quantite:"12 boîtes", etat:"ok" },
+      ],
+      observer:"Regarde bien l'état de chaque boîte, pas seulement les dates.",
+      aObserver:"Une boîte du lot 7720 est bombée : son couvercle est gonflé. Des microbes peuvent se développer dedans. Elle ne doit jamais être vendue : elle va en démarque. Les autres boîtes du lot 7720 sont en bon état et ont la date la plus courte (06/2028) : on les prend." },
+  ]
+},
+{
+  titre:"Date dépassée", niveau:2, competences:["C3","C4"], regle:"dlc_depassee",
+  situation:"Le rayon charcuterie a besoin de jambon blanc. Tu vas en chambre froide positive.",
+  etapes:[
+    { type:"lot", regle:"fefo",
+      consigne:"Prépare le jambon blanc à prélever.",
+      produit:{ nom:"Jambon blanc 4 tranches", emoji:"🥓", forme:"colis", pcb:10 },
+      lots:[
+        { id:"j1", numero:"3301", recu:"05/12/2026", typeDate:"DLC", date:"12/12/2026", quantite:"6 paquets",  etat:"ok" },
+        { id:"j2", numero:"3315", recu:"09/12/2026", typeDate:"DLC", date:"16/12/2026", quantite:"10 paquets", etat:"ok" },
+        { id:"j3", numero:"3328", recu:"13/12/2026", typeDate:"DLC", date:"21/12/2026", quantite:"10 paquets", etat:"ok" },
+      ],
+      observer:"Compare chaque date avec la date d'aujourd'hui, en haut de l'écran.",
+      aObserver:"Aujourd'hui, nous sommes le 14/12/2026. Le lot 3301 (DLC 12/12) est périmé depuis 2 jours : il ne peut plus être vendu, il va en démarque. Parmi les lots encore bons, le lot 3315 (DLC 16/12) périme en premier : c'est lui qu'on prend." },
+    { type:"qcm", regle:"dlc_depassee",
+      consigne:"Tu as mis le jambon périmé en démarque. Que fais-tu aussi ?",
+      choix:[
+        { texte:"Je préviens le responsable.", ok:true },
+        { texte:"Je le mets en promotion dans le rayon.", ok:false },
+        { texte:"Je le remets en chambre froide pour plus tard.", ok:false },
+        { texte:"Rien : il est déjà en démarque.", ok:false },
+      ],
+      observer:"Pense à la personne qui gère les stocks et les commandes du magasin.",
+      aObserver:"Le responsable doit savoir qu'un produit périmé était en réserve : il enregistre la perte et cherche pourquoi le produit n'a pas été vendu à temps." },
+  ]
+},
+{
+  titre:"Deux dates, deux sens", niveau:2, competences:["C4"], regle:"dlc_ddm",
+  situation:"Le responsable te montre les étiquettes de 8 produits. Les dates ne sont pas toutes écrites de la même façon.",
+  etapes:[
+    { type:"classement", regle:"dlc_ddm",
+      consigne:"Classe chaque produit selon la mention écrite sur son étiquette.",
+      categories:[
+        { id:"dlc", nom:"« À consommer jusqu'au… »", couleur:"neutre" },
+        { id:"ddm", nom:"« À consommer de préférence avant… »", couleur:"neutre" },
+      ],
+      items:[
+        { id:"yaourt", nom:"Yaourt",        emoji:"🥛", detail:"À consommer jusqu'au 20/12/2026", cat:"dlc" },
+        { id:"steak",  nom:"Steak haché",   emoji:"🥩", detail:"À consommer jusqu'au 16/12/2026", cat:"dlc" },
+        { id:"jambon", nom:"Jambon",        emoji:"🥓", detail:"À consommer jusqu'au 19/12/2026", cat:"dlc" },
+        { id:"creme",  nom:"Crème fraîche", emoji:"🍶", detail:"À consommer jusqu'au 28/12/2026", cat:"dlc" },
+        { id:"pates",  nom:"Pâtes",         emoji:"🍝", detail:"À consommer de préférence avant fin 09/2027", cat:"ddm" },
+        { id:"biscuits", nom:"Biscuits",    emoji:"🍪", detail:"À consommer de préférence avant fin 05/2027", cat:"ddm" },
+        { id:"conserve", nom:"Conserve",    emoji:"🥫", detail:"À consommer de préférence avant fin 11/2028", cat:"ddm" },
+        { id:"cafe",   nom:"Café",          emoji:"☕", detail:"À consommer de préférence avant fin 02/2028", cat:"ddm" },
+      ],
+      observer:"Lis les premiers mots de chaque étiquette, juste avant la date.",
+      aObserver:"Les produits frais (yaourt, steak, jambon, crème) portent « À consommer jusqu'au » : c'est la DLC. Les produits secs et les conserves portent « À consommer de préférence avant » : c'est la DDM. Regarde aussi les dates : quelques jours pour la DLC, des mois ou des années pour la DDM." },
+    { type:"qcm", regle:"dlc_ddm",
+      consigne:"Quelle date ne doit jamais être dépassée ?",
+      choix:[
+        { texte:"La DLC : « À consommer jusqu'au »", ok:true },
+        { texte:"La DDM : « À consommer de préférence avant »", ok:false },
+        { texte:"Les deux dates, de la même façon", ok:false },
+        { texte:"La date de réception", ok:false },
+      ],
+      observer:"Compare le sens des mots « jusqu'au » et « de préférence ».",
+      aObserver:"« Jusqu'au » veut dire : pas après cette date. Après la DLC, le produit peut rendre malade. « De préférence » veut dire : c'est mieux avant. Après la DDM, le produit peut perdre du goût, mais il n'est pas dangereux." },
+  ]
+},
+{
+  titre:"Fruits et légumes", niveau:2, competences:["C3","C4"], regle:"fl",
+  situation:"Avant l'ouverture, tu vérifies le rayon fruits et légumes. Le bac de pommes est à moitié vide.",
+  etapes:[
+    { type:"facing", regle:"fl",
+      consigne:"Vérifie le bac : retire les pommes qui ne doivent pas rester en rayon.",
+      rayon:"Bac de pommes",
+      zones:["bac","retirer"],
+      cartes:[
+        { id:"p1",  nom:"Pomme 1",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p2",  nom:"Pomme 2",  fruit:"pomme", defaut:"tache", etatTexte:"grosse tache brune", depart:"bac", attendu:"retirer" },
+        { id:"p3",  nom:"Pomme 3",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p4",  nom:"Pomme 4",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p5",  nom:"Pomme 5",  fruit:"pomme", defaut:"choc",  etatTexte:"meurtrie, molle", depart:"bac", attendu:"retirer" },
+        { id:"p6",  nom:"Pomme 6",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p7",  nom:"Pomme 7",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p8",  nom:"Pomme 8",  fruit:"pomme", defaut:"moisi", etatTexte:"moisissure blanche", depart:"bac", attendu:"retirer" },
+        { id:"p9",  nom:"Pomme 9",  fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+        { id:"p10", nom:"Pomme 10", fruit:"pomme", defaut:null,    etatTexte:"ferme, brillante", depart:"bac", attendu:"bac" },
+      ],
+      observer:"Regarde chaque pomme de près : la peau, la couleur, les taches.",
+      aObserver:"3 pommes sont abîmées : une tache brune, un choc, de la moisissure. Un client ne les achètera pas, et une pomme pourrie fait pourrir les autres. On les retire avant de remplir le bac." },
+    { type:"lot", regle:"fl",
+      consigne:"Choisis la caisse de pommes à prélever en réserve.",
+      produit:{ nom:"Pommes Gala – caisse de 6 kg", emoji:"🍎", forme:"colis" },
+      lots:[
+        { id:"c1", numero:"F1012", recu:"10/12/2026", typeDate:null, date:null, quantite:"1 caisse (6 kg)", etat:"ok" },
+        { id:"c2", numero:"F1312", recu:"13/12/2026", typeDate:null, date:null, quantite:"1 caisse (6 kg)", etat:"ok" },
+      ],
+      observer:"Les fruits n'ont pas de date imprimée. Quelle autre date peux-tu comparer ?",
+      aObserver:"Les pommes n'ont ni DLC ni DDM. On compare la date de réception : la caisse du 10/12 est arrivée en premier, elle part en premier." },
+    { type:"qcm", regle:"fl",
+      consigne:"Comment remplis-tu le bac de pommes ?",
+      choix:[
+        { texte:"Je pose les nouvelles pommes au fond, à la main, puis je remets les anciennes dessus.", ok:true },
+        { texte:"Je verse la caisse d'un coup sur les anciennes pommes.", ok:false },
+        { texte:"Je pose les nouvelles pommes dessus : elles sont plus belles.", ok:false },
+        { texte:"Je jette les anciennes pommes et je mets les nouvelles.", ok:false },
+      ],
+      observer:"Une pomme qui tombe se marque. Et quelles pommes doivent être vendues en premier ?",
+      aObserver:"Les pommes sont fragiles : si on verse la caisse, elles se cognent et s'abîment. Les anciennes doivent être vendues en premier : on les remet au-dessus, là où le client se sert." },
+  ]
+},
+
+/* ───────────── NIVEAU 3 – HYGIÈNE ET SÉCURITÉ ───────────── */
+{
+  titre:"Charger le chariot", niveau:3, competences:["C4","C5"], regle:"chariot",
+  situation:"Tu prépares une commande pour plusieurs rayons : eau, farine, chips, œufs, eau de javel et pizzas surgelées. Ton chariot a 3 niveaux et un bac séparé.",
+  etapes:[
+    { type:"chariot", regle:"chariot",
+      consigne:"Place chaque produit sur le chariot.",
+      produits:[
+        { id:"eau",    nom:"Pack d'eau 6 × 1,5 L", emoji:"💧", info:"9 kg", accepte:["bas"] },
+        { id:"farine", nom:"Farine 1 kg",          emoji:"🌾", info:"1 kg", accepte:["bas","milieu"] },
+        { id:"chips",  nom:"Chips",                emoji:"🥔", info:"150 g", accepte:["milieu","haut"] },
+        { id:"oeufs",  nom:"Boîtes d'œufs",        emoji:"🥚", info:"6 œufs par boîte", accepte:["haut"] },
+        { id:"javel",  nom:"Eau de javel 1 L",     emoji:"🧪", info:"produit d'entretien", accepte:["bac"] },
+      ],
+      observer:"Pour chaque produit, demande-toi : est-il lourd ? fragile ? se mange-t-il ?",
+      aObserver:"Le pack d'eau (9 kg) va en bas : en haut, il ferait basculer le chariot et écraserait le reste. Les œufs et les chips sont fragiles : en haut, rien ne les écrase. L'eau de javel ne doit jamais toucher les aliments : bac séparé. La farine peut aller en bas ou au milieu ; les chips au milieu ou en haut." },
+    { type:"ordre", regle:"chariot",
+      consigne:"Remets les étapes de ta préparation dans l'ordre.",
+      items:[
+        { id:"o1", texte:"📄 Lire le bon de préparation", rang:1 },
+        { id:"o2", texte:"📦 Prélever les produits à température ambiante (eau, farine, chips, œufs, javel)", rang:2 },
+        { id:"o3", texte:"🍕 Prélever les pizzas surgelées", rang:3 },
+        { id:"o4", texte:"🛒 Partir aussitôt en surface de vente", rang:4 },
+      ],
+      observer:"Combien de temps les pizzas peuvent-elles rester hors du congélateur ?",
+      aObserver:"Les pizzas surgelées doivent passer le moins de temps possible hors du froid. On les prélève à la fin, juste avant de partir en rayon." },
+  ]
+},
+{
+  titre:"La chaîne du froid", niveau:3, competences:["C4"], regle:"froid",
+  situation:"Tu reviens de la réserve avec des pizzas surgelées, des yaourts et des conserves.",
+  etapes:[
+    { type:"classement", regle:"froid",
+      consigne:"Associe chaque produit à sa température de conservation.",
+      categories:[
+        { id:"m18",  nom:"🧊 –18 °C", couleur:"froidneg" },
+        { id:"p04",  nom:"❄️ 0 à +4 °C", couleur:"froidpos" },
+        { id:"amb",  nom:"🌡️ Température ambiante", couleur:"neutre" },
+      ],
+      items:[
+        { id:"surg", nom:"Pizzas surgelées", emoji:"🍕", cat:"m18" },
+        { id:"yao",  nom:"Yaourts",          emoji:"🥛", cat:"p04" },
+        { id:"cons", nom:"Conserves",        emoji:"🥫", cat:"amb" },
+      ],
+      observer:"Rappelle-toi les températures affichées sur les chambres froides de la réserve.",
+      aObserver:"Les surgelés se conservent à –18 °C (chambre froide négative), les yaourts entre 0 et +4 °C (chambre froide positive). Les conserves supportent la température ambiante." },
+    { type:"ordre", regle:"froid",
+      consigne:"Dans quel ordre ranges-tu ces produits en rayon ?",
+      items:[
+        { id:"a", texte:"🍕 Pizzas surgelées", rang:1 },
+        { id:"b", texte:"🥛 Yaourts", rang:2 },
+        { id:"c", texte:"🥫 Conserves", rang:3 },
+      ],
+      observer:"Quel produit risque de se réchauffer et de décongeler le plus vite ?",
+      aObserver:"Un surgelé qui décongèle ne peut pas être recongelé. On range d'abord les surgelés, puis les produits frais, et enfin le sec, qui ne craint pas la chaleur. Et on referme bien les portes des chambres froides." },
+  ]
+},
+{
+  titre:"Chasse aux erreurs en réserve", niveau:3, competences:["C4","C5"], regle:"reserve",
+  situation:"Le responsable fait le tour de la réserve avec toi. Il a repéré 5 erreurs. Attention : d'autres choses sont correctes.",
+  etapes:[
+    { type:"chasse", regle:"reserve",
+      consigne:"Touche les 5 erreurs dans la réserve.",
+      elements:[
+        { id:"carton",    nom:"Carton posé au sol",                anomalie:true,  explication:"Un carton posé à même le sol se salit, prend l'humidité et fait trébucher. Rien ne se pose au sol : on utilise une palette ou une étagère." },
+        { id:"etagere1",  nom:"Javel rangée au-dessus des pâtes",  anomalie:true,  explication:"Les bidons d'eau de javel sont au-dessus des pâtes : une fuite coulerait sur les aliments. L'entretien est toujours séparé des aliments." },
+        { id:"porte",     nom:"Porte de chambre froide ouverte",   anomalie:true,  explication:"La porte est restée ouverte : le froid s'échappe et la température monte (+8 °C au lieu de 0 à +4 °C). La porte doit rester fermée." },
+        { id:"colis",     nom:"Colis de yaourts hors du froid",    anomalie:true,  explication:"Les yaourts doivent rester entre 0 et +4 °C. Le colis doit être rangé tout de suite en chambre froide." },
+        { id:"poubelle",  nom:"Poubelle ouverte près des denrées", anomalie:true,  explication:"Une poubelle ouverte près des aliments attire insectes et microbes. Les déchets sont fermés et tenus à l'écart." },
+        { id:"palette",   nom:"Colis sur palette",                 anomalie:false, explication:"Les colis sont posés sur une palette, pas au sol : c'est correct." },
+        { id:"etagere2",  nom:"Étiquettes des emplacements",       anomalie:false, explication:"Les étiquettes sont bien lisibles : on trouve vite les produits. C'est correct." },
+        { id:"extincteur",nom:"Extincteur",                        anomalie:false, explication:"L'extincteur est visible et rien ne le bloque : c'est correct." },
+        { id:"allee",     nom:"Allée centrale",                    anomalie:false, explication:"L'allée est dégagée : on circule sans risque. C'est correct." },
+      ],
+      observer:"Regarde le sol, les étagères, les portes et ce qui se trouve à côté des aliments.",
+      aObserver:"Une réserve bien tenue protège les produits et les personnes. Chaque erreur pouvait abîmer la marchandise, rendre un client malade ou blesser quelqu'un." },
+  ]
+},
+{
+  titre:"Porter sans se blesser", niveau:3, competences:["C5"], regle:"port",
+  situation:"Tu dois soulever un pack d'eau de 9 kg posé au sol pour le mettre sur ton chariot.",
+  etapes:[
+    { type:"ordre", regle:"port",
+      consigne:"Remets dans l'ordre les gestes pour soulever le pack d'eau.",
+      items:[
+        { id:"g1", texte:"S'approcher de la charge", rang:1 },
+        { id:"g2", texte:"Écarter les pieds", rang:2 },
+        { id:"g3", texte:"Plier les genoux en gardant le dos droit", rang:3 },
+        { id:"g4", texte:"Saisir la charge à deux mains", rang:4 },
+        { id:"g5", texte:"Garder la charge près du corps", rang:5 },
+        { id:"g6", texte:"Se relever en poussant sur les jambes", rang:6 },
+      ],
+      observer:"Fais le geste dans ta tête, lentement. Que fais-tu en premier ? Et en dernier ?",
+      aObserver:"On s'approche d'abord, puis on se met en équilibre (pieds écartés). On plie les genoux, dos droit : ce sont les jambes qui travaillent, pas le dos. On saisit à deux mains, on garde la charge contre soi, et on se relève en poussant sur les jambes." },
+    { type:"qcm", regle:"port",
+      consigne:"Tu dois déplacer une palette chargée de colis. Que prends-tu ?",
+      choix:[
+        { texte:"Le transpalette manuel", ok:true },
+        { texte:"Le chariot à 3 niveaux", ok:false },
+        { texte:"L'escabeau", ok:false },
+        { texte:"Rien : je pousse la palette à la main", ok:false },
+      ],
+      observer:"Regarde le matériel listé sur le plan de la réserve.",
+      aObserver:"Le transpalette manuel soulève et déplace une palette sans effort pour le dos." },
+    { type:"qcm", regle:"port",
+      consigne:"Tu dois prendre un colis sur l'étagère du haut. Sur quoi montes-tu ?",
+      choix:[
+        { texte:"Sur l'escabeau", ok:true },
+        { texte:"Sur une caisse retournée", ok:false },
+        { texte:"Sur une chaise", ok:false },
+        { texte:"Sur le transpalette", ok:false },
+      ],
+      observer:"Lequel de ces objets est fait pour monter en hauteur ?",
+      aObserver:"L'escabeau est stable et fait pour monter. Une caisse ou une chaise peut glisser ou casser : risque de chute." },
+    { type:"qcm", regle:"port",
+      consigne:"Où ranges-tu les colis lourds sur une étagère ?",
+      choix:[
+        { texte:"En bas", ok:true },
+        { texte:"En haut", ok:false },
+        { texte:"Au milieu", ok:false },
+        { texte:"N'importe où", ok:false },
+      ],
+      observer:"Imagine que tu dois reprendre ce colis lourd plus tard. Où est-ce le plus facile et le moins dangereux ?",
+      aObserver:"En bas, le colis lourd ne peut pas tomber sur quelqu'un, et on le soulève sans lever les bras." },
+  ]
+},
+{
+  titre:"Les bons réflexes", niveau:3, competences:["C4","C5"], regle:"reflexes",
+  situation:"Une journée en réserve, ce sont aussi des petites situations où il faut avoir le bon réflexe.",
+  etapes:[
+    { type:"qcm", multiple:true, regle:"reflexes",
+      consigne:"Tu dois ouvrir un colis. Que fais-tu ?",
+      choix:[
+        { texte:"J'utilise un cutter de sécurité à lame rétractable.", ok:true },
+        { texte:"Je dirige la lame vers l'extérieur, loin de mon corps.", ok:true },
+        { texte:"Je porte des gants.", ok:true },
+        { texte:"J'utilise un couteau de cuisine.", ok:false },
+        { texte:"Je coupe vers moi : c'est plus facile.", ok:false },
+      ],
+      observer:"Pense à ce qui se passe si la lame dérape.",
+      aObserver:"La lame rétractable rentre toute seule, les gants protègent les mains, et une lame dirigée vers l'extérieur ne peut pas te blesser si elle dérape." },
+    { type:"qcm", regle:"reflexes",
+      consigne:"Pour travailler en réserve, quelles chaussures portes-tu ?",
+      choix:[
+        { texte:"Des chaussures de sécurité", ok:true },
+        { texte:"Des baskets en toile", ok:false },
+        { texte:"Des sandales", ok:false },
+        { texte:"Des chaussures de ville", ok:false },
+      ],
+      observer:"Que se passe-t-il si un colis tombe sur ton pied ?",
+      aObserver:"Les chaussures de sécurité ont une coque qui protège les orteils si un colis tombe. Ce sont des EPI." },
+    { type:"qcm", regle:"reflexes", evenement:"Un chariot est garé devant la porte de l'issue de secours.",
+      consigne:"Que fais-tu ?",
+      choix:[
+        { texte:"Je le déplace tout de suite.", ok:true },
+        { texte:"Je le laisse : personne ne passe par là.", ok:false },
+        { texte:"Je le déplacerai à la fin de la journée.", ok:false },
+        { texte:"Je pose un mot dessus.", ok:false },
+      ],
+      observer:"À quoi sert une issue de secours ? Quand en a-t-on besoin ?",
+      aObserver:"En cas d'incendie, tout le monde doit pouvoir sortir en quelques secondes. Une issue de secours doit être dégagée à tout moment." },
+    { type:"qcm", regle:"reflexes",
+      consigne:"Tu viens de sortir les poubelles. Tu dois ranger le rayon crèmerie. Que fais-tu d'abord ?",
+      choix:[
+        { texte:"Je me lave les mains.", ok:true },
+        { texte:"Je mets des gants par-dessus mes mains sales.", ok:false },
+        { texte:"Je m'essuie les mains sur ma tenue.", ok:false },
+        { texte:"Je range tout de suite : les produits sont emballés.", ok:false },
+      ],
+      observer:"Qu'y a-t-il sur tes mains après avoir touché les poubelles ?",
+      aObserver:"Les poubelles portent des microbes. On se lave les mains avant de toucher des denrées, même emballées." },
+  ]
+},
+
+/* ───────────── NIVEAU 4 – MISSIONS COMPLÈTES ───────────── */
+{
+  titre:"Mission épicerie", niveau:4, competences:["C1","C2","C3"], regle:null, bilan:true,
+  situation:"Mission ! Le responsable te remet ce bon de préparation pour l'épicerie. À toi de jouer du début à la fin.",
+  bon:[ { produit:"Pâtes 500 g", quantite:"12 sachets", pcb:12 }, { produit:"Biscuits sablés", quantite:"10 paquets", pcb:10 } ],
+  etapes:[
+    { type:"quantite", regle:"colis",
+      consigne:"Calcule le nombre de colis à prélever.",
+      lignes:[
+        { id:"pates",    nom:"Pâtes 500 g",     emoji:"🍝", infos:[["Quantité demandée","12 sachets"],["PCB","12"]], question:"Colis à prendre", attendu:1, unite:"colis" },
+        { id:"biscuits", nom:"Biscuits sablés", emoji:"🍪", infos:[["Quantité demandée","10 paquets"],["PCB","10"]], question:"Colis à prendre", attendu:1, unite:"colis" },
+      ],
+      observer:"Ouvre ton carnet de règles si tu as un doute.",
+      aObserver:"12 ÷ 12 = 1 colis de pâtes et 10 ÷ 10 = 1 colis de biscuits." },
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve de chaque produit.",
+      produits:[
+        { id:"pates",    nom:"Pâtes",    emoji:"🍝", cible:"allee_a" },
+        { id:"biscuits", nom:"Biscuits", emoji:"🍪", cible:"allee_b" },
+      ],
+      observer:"Salé ou sucré ?",
+      aObserver:"Les pâtes sont de l'épicerie salée (allée A), les biscuits de l'épicerie sucrée (allée B)." },
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de pâtes à prélever.",
+      produit:{ nom:"Pâtes 500 g ×12", emoji:"🍝", forme:"colis", pcb:12 },
+      lots:[
+        { id:"pa1", numero:"5102", recu:"12/11/2026", typeDate:"DDM", date:"03/2027", quantite:"1 colis (12 sachets)", etat:"ok" },
+        { id:"pa2", numero:"5188", recu:"08/12/2026", typeDate:"DDM", date:"09/2027", quantite:"1 colis (12 sachets)", etat:"ok" },
+      ],
+      observer:"Les pâtes ont une date. Laquelle compte le plus ?",
+      aObserver:"Les pâtes ont une DDM : on applique le FEFO. Le lot 5102 (DDM 03/2027) part avant le lot 5188 (09/2027)." },
+    { type:"lot", regle:"non_conforme",
+      consigne:"Choisis le colis de biscuits à prélever.",
+      produit:{ nom:"Biscuits sablés ×10", emoji:"🍪", forme:"colis", pcb:10 },
+      lots:[
+        { id:"bi1", numero:"6040", recu:"30/11/2026", typeDate:"DDM", date:"05/2027", quantite:"1 colis (10 paquets)", etat:"ok" },
+        { id:"bi2", numero:"6040", recu:"30/11/2026", typeDate:"DDM", date:"05/2027", quantite:"1 colis (10 paquets)", etat:"dechire" },
+      ],
+      observer:"Les deux colis ont la même date. Qu'est-ce qui les différencie ?",
+      aObserver:"Le colis à l'emballage déchiré ne peut pas aller en rayon : les biscuits peuvent être salis ou cassés. Il va en démarque. On prélève l'autre colis." },
+    { type:"rayon", regle:"emplacement",
+      consigne:"Touche le rayon de chaque produit dans le magasin.",
+      produits:[
+        { id:"pates",    nom:"Pâtes",    emoji:"🍝", cible:"r_salee" },
+        { id:"biscuits", nom:"Biscuits", emoji:"🍪", cible:"r_sucree" },
+      ],
+      observer:"Les rayons suivent les mêmes familles que la réserve.",
+      aObserver:"Pâtes en épicerie salée, biscuits en épicerie sucrée." },
+    { type:"facing", regle:"rotation",
+      consigne:"Range les pâtes dans le rayon.",
+      rayon:"Rayon pâtes – épicerie salée",
+      zones:["derriere","devant","retirer"],
+      cartes:[
+        { id:"pv", nom:"5 sachets de pâtes (déjà en rayon)", emoji:"🍝", date:"DDM 01/2027", depart:"derriere", attendu:"devant" },
+        { id:"pn", nom:"12 sachets de pâtes (nouveaux)",     emoji:"🍝", date:"DDM 03/2027", depart:"chariot",  attendu:"derriere" },
+      ],
+      observer:"Compare les dates. Qui doit être vendu en premier ?",
+      aObserver:"Les sachets de 01/2027 vont devant, les nouveaux sachets de 03/2027 derrière." },
+    { type:"facing", regle:"rotation",
+      consigne:"Range les biscuits dans le rayon.",
+      rayon:"Rayon biscuits – épicerie sucrée",
+      zones:["derriere","devant","retirer"],
+      cartes:[
+        { id:"bv", nom:"3 paquets de biscuits (déjà en rayon)", emoji:"🍪", date:"DDM 03/2027", depart:"derriere", attendu:"devant" },
+        { id:"bn", nom:"10 paquets de biscuits (nouveaux)",     emoji:"🍪", date:"DDM 05/2027", depart:"chariot",  attendu:"derriere" },
+      ],
+      observer:"Même question qu'au rayon pâtes.",
+      aObserver:"Les paquets de 03/2027 vont devant, les nouveaux de 05/2027 derrière." },
+  ]
+},
+{
+  titre:"Mission crèmerie", niveau:4, competences:["C1","C3","C4"], regle:null, bilan:true,
+  situation:"Mission ! Le responsable du rayon crèmerie te remet ce bon. Il y a du frais et du sec.",
+  bon:[ { produit:"Sucre 1 kg", quantite:"10 paquets", pcb:10 }, { produit:"Beurre doux", quantite:"10 plaquettes", pcb:10 }, { produit:"Crème fraîche", quantite:"8 pots", pcb:8 } ],
+  etapes:[
+    { type:"quantite", regle:"colis",
+      consigne:"Calcule le nombre de colis à prélever.",
+      lignes:[
+        { id:"sucre",  nom:"Sucre 1 kg",    emoji:"🍬", infos:[["Quantité demandée","10 paquets"],["PCB","10"]],    question:"Colis à prendre", attendu:1, unite:"colis" },
+        { id:"beurre", nom:"Beurre doux",   emoji:"🧈", infos:[["Quantité demandée","10 plaquettes"],["PCB","10"]], question:"Colis à prendre", attendu:1, unite:"colis" },
+        { id:"creme",  nom:"Crème fraîche", emoji:"🍶", infos:[["Quantité demandée","8 pots"],["PCB","8"]],         question:"Colis à prendre", attendu:1, unite:"colis" },
+      ],
+      observer:"Quantité demandée et PCB : que remarques-tu ?",
+      aObserver:"Pour chaque produit, la quantité demandée est égale au PCB : 1 colis de chaque." },
+    { type:"ordre", regle:"chariot",
+      consigne:"Dans quel ordre prélèves-tu les produits ?",
+      items:[
+        { id:"s", texte:"🍬 Prélever le sucre", rang:1 },
+        { id:"b", texte:"🧈 Prélever le beurre doux", rang:2 },
+        { id:"c", texte:"🍶 Prélever la crème fraîche", rang:2 },
+      ],
+      observer:"Quels produits doivent passer le moins de temps possible hors du froid ?",
+      aObserver:"Le sucre ne craint pas la chaleur : on le prélève en premier. Le beurre et la crème sont prélevés en dernier (dans n'importe quel ordre entre eux)." },
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve de chaque produit.",
+      produits:[
+        { id:"sucre",  nom:"Sucre",         emoji:"🍬", cible:"allee_b" },
+        { id:"beurre", nom:"Beurre doux",   emoji:"🧈", cible:"froid_pos" },
+        { id:"creme",  nom:"Crème fraîche", emoji:"🍶", cible:"froid_pos" },
+      ],
+      observer:"Sucré ou salé ? Froid ou pas ?",
+      aObserver:"Le sucre est en allée B (épicerie sucrée). Le beurre et la crème sont en chambre froide positive." },
+    { type:"lot", regle:"fefo",
+      consigne:"Prépare le beurre à prélever.",
+      produit:{ nom:"Beurre doux 250 g ×10", emoji:"🧈", forme:"colis", pcb:10 },
+      lots:[
+        { id:"be12", numero:"8812", recu:"02/12/2026", typeDate:"DLC", date:"12/12/2026", quantite:"1 colis (10 plaquettes)", etat:"ok" },
+        { id:"be18", numero:"8818", recu:"07/12/2026", typeDate:"DLC", date:"18/12/2026", quantite:"1 colis (10 plaquettes)", etat:"ok" },
+        { id:"be30", numero:"8830", recu:"13/12/2026", typeDate:"DLC", date:"30/12/2026", quantite:"1 colis (10 plaquettes)", etat:"ok" },
+      ],
+      observer:"Compare chaque date avec celle d'aujourd'hui.",
+      aObserver:"Le lot 8812 (DLC 12/12) est périmé : démarque. Parmi les lots bons, le lot 8818 (DLC 18/12) périme en premier : on le prend." },
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de crème fraîche à prélever.",
+      produit:{ nom:"Crème fraîche 20 cl ×8", emoji:"🍶", forme:"colis", pcb:8 },
+      lots:[
+        { id:"cr20", numero:"9120", recu:"10/12/2026", typeDate:"DLC", date:"20/12/2026", quantite:"1 colis (8 pots)", etat:"ok" },
+        { id:"cr17", numero:"9117", recu:"12/12/2026", typeDate:"DLC", date:"17/12/2026", quantite:"1 colis (8 pots)", etat:"ok" },
+      ],
+      observer:"Attention au piège : regarde toutes les dates.",
+      aObserver:"Le lot 9120 est arrivé en premier, mais le lot 9117 périme avant (17/12) : FEFO, on prend le lot 9117." },
+    { type:"ordre", regle:"froid",
+      consigne:"Dans quel ordre ranges-tu les produits en rayon ?",
+      items:[
+        { id:"b", texte:"🧈 Ranger le beurre doux", rang:1 },
+        { id:"c", texte:"🍶 Ranger la crème fraîche", rang:1 },
+        { id:"s", texte:"🍬 Ranger le sucre", rang:2 },
+      ],
+      observer:"Pense à la chaîne du froid.",
+      aObserver:"Les produits frais (beurre, crème) sont rangés en premier, dans n'importe quel ordre entre eux. Le sucre attend." },
+    { type:"facing", regle:"rotation",
+      consigne:"Range le beurre et la crème dans le rayon crèmerie.",
+      rayon:"Rayon crèmerie",
+      zones:["derriere","devant","retirer"],
+      cartes:[
+        { id:"bv", nom:"2 plaquettes de beurre (déjà en rayon)", emoji:"🧈", date:"DLC 16/12/2026", depart:"derriere", attendu:"devant" },
+        { id:"bn", nom:"10 plaquettes de beurre (nouvelles)",    emoji:"🧈", date:"DLC 18/12/2026", depart:"chariot",  attendu:"derriere" },
+        { id:"cv", nom:"3 pots de crème (déjà en rayon)",        emoji:"🍶", date:"DLC 15/12/2026", depart:"derriere", attendu:"devant" },
+        { id:"cn", nom:"8 pots de crème (nouveaux)",             emoji:"🍶", date:"DLC 17/12/2026", depart:"chariot",  attendu:"derriere" },
+      ],
+      observer:"Pour chaque produit, compare l'ancienne et la nouvelle date.",
+      aObserver:"Beurre : le 16/12 devant, le 18/12 derrière. Crème : le 15/12 devant, le 17/12 derrière." },
+  ]
+},
+{
+  titre:"Mission surgelés et DPH", niveau:4, competences:["C2","C3","C4","C5"], regle:null, bilan:true,
+  situation:"Mission ! Ce bon mélange des produits d'hygiène, d'entretien et des surgelés.",
+  bon:[ { produit:"Shampoing", quantite:"12 flacons", pcb:12 }, { produit:"Eau de javel 1 L", quantite:"6 bouteilles", pcb:6 }, { produit:"Pizzas surgelées", quantite:"6 pizzas", pcb:6 } ],
+  etapes:[
+    { type:"ordre", regle:"chariot",
+      consigne:"Dans quel ordre prélèves-tu les produits ?",
+      items:[
+        { id:"sh", texte:"🧴 Prélever le shampoing", rang:1 },
+        { id:"ja", texte:"🧪 Prélever l'eau de javel", rang:1 },
+        { id:"pz", texte:"🍕 Prélever les pizzas surgelées", rang:2 },
+      ],
+      observer:"Un produit de cette liste ne supporte pas d'attendre.",
+      aObserver:"Le shampoing et la javel d'abord (dans l'ordre que tu veux), les pizzas surgelées en dernier." },
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve de chaque produit.",
+      produits:[
+        { id:"sh", nom:"Shampoing",        emoji:"🧴", cible:"dph" },
+        { id:"ja", nom:"Eau de javel",     emoji:"🧪", cible:"dph" },
+        { id:"pz", nom:"Pizzas surgelées", emoji:"🍕", cible:"froid_neg" },
+      ],
+      observer:"Deux de ces produits ne se mangent pas.",
+      aObserver:"Shampoing (hygiène) et javel (droguerie) sont en zone DPH. Les pizzas sont en chambre froide négative." },
+    { type:"lot", regle:"fifo",
+      consigne:"Choisis le colis de shampoing à prélever.",
+      produit:{ nom:"Shampoing 250 mL ×12", emoji:"🧴", forme:"colis", pcb:12 },
+      lots:[
+        { id:"s20", numero:"SH2011", recu:"20/11/2026", typeDate:null, date:null, quantite:"1 colis (12 flacons)", etat:"ok" },
+        { id:"s09", numero:"SH0912", recu:"09/12/2026", typeDate:null, date:null, quantite:"1 colis (12 flacons)", etat:"ok" },
+      ],
+      observer:"Ce produit n'a pas de date limite.",
+      aObserver:"Sans date limite, on applique le FIFO : le colis reçu le 20/11 part en premier." },
+    { type:"chariot", regle:"chariot",
+      consigne:"Place les bouteilles d'eau de javel sur le chariot.",
+      produits:[ { id:"javel", nom:"6 bouteilles d'eau de javel", emoji:"🧪", info:"produit d'entretien", accepte:["bac"] } ],
+      observer:"Tu vas aussi transporter des pizzas sur ce chariot.",
+      aObserver:"L'eau de javel va dans le bac séparé : elle ne doit jamais toucher les aliments." },
+    { type:"qcm", multiple:true, regle:"froid", evenement:"Tu arrives devant la chambre froide négative : la porte est restée entrouverte.",
+      consigne:"Que fais-tu ?",
+      choix:[
+        { texte:"Je referme la porte.", ok:true },
+        { texte:"Je préviens le responsable.", ok:true },
+        { texte:"Je la laisse ouverte : je vais y entrer de toute façon.", ok:false },
+        { texte:"Je ne dis rien : ce n'est pas moi qui l'ai laissée ouverte.", ok:false },
+      ],
+      observer:"Que devient la température quand la porte reste ouverte ? Qui doit le savoir ?",
+      aObserver:"On referme tout de suite pour garder le froid. On prévient le responsable : il doit vérifier la température et les produits." },
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de pizzas à prélever.",
+      produit:{ nom:"Pizzas surgelées ×6", emoji:"🍕", forme:"colis", pcb:6 },
+      lots:[
+        { id:"pz05", numero:"PZ505", recu:"01/12/2026", typeDate:"DDM", date:"05/2027", quantite:"1 colis (6 pizzas)", etat:"ok" },
+        { id:"pz02", numero:"PZ202", recu:"04/12/2026", typeDate:"DDM", date:"02/2027", quantite:"1 colis (6 pizzas)", etat:"ok" },
+      ],
+      observer:"Les surgelés ont une DDM.",
+      aObserver:"FEFO : le lot DDM 02/2027 part avant le lot DDM 05/2027, même s'il est arrivé après." },
+    { type:"rayon", regle:"froid",
+      consigne:"Tu arrives en surface de vente. Touche le rayon où tu vas en premier.",
+      produits:[ { id:"premier", nom:"Mon premier rayon", emoji:"🛒", cible:"r_surgeles" } ],
+      observer:"Quel produit de ton chariot ne peut pas attendre ?",
+      aObserver:"On range les surgelés en premier pour ne pas rompre la chaîne du froid. Le shampoing et la javel vont ensuite au rayon DPH." },
+  ]
+},
+{
+  titre:"Mission écarts", niveau:4, competences:["C1","C3"], regle:"ecarts", bilan:true,
+  situation:"Mission ! Tu prépares ce bon pour l'épicerie sucrée. Tout ne se passe pas comme prévu…",
+  bon:[ { produit:"Thé vert", quantite:"6 boîtes", pcb:6 }, { produit:"Confiture de fraises", quantite:"12 pots", pcb:12 }, { produit:"Chocolat noir", quantite:"10 tablettes", pcb:10 } ],
+  etapes:[
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de chocolat noir à prélever.",
+      produit:{ nom:"Chocolat noir 100 g ×10", emoji:"🍫", forme:"colis", pcb:10 },
+      lots:[
+        { id:"ch04", numero:"CN404", recu:"15/11/2026", typeDate:"DDM", date:"04/2027", quantite:"1 colis (10 tablettes)", etat:"ok" },
+        { id:"ch08", numero:"CN808", recu:"06/12/2026", typeDate:"DDM", date:"08/2027", quantite:"1 colis (10 tablettes)", etat:"ok" },
+      ],
+      observer:"Le chocolat a une DDM.",
+      aObserver:"FEFO : le lot DDM 04/2027 part en premier." },
+    { type:"qcm", regle:"ecarts", evenement:"L'emplacement du thé vert est vide. Juste à côté, il reste du thé noir.",
+      consigne:"Que fais-tu ?",
+      choix:[
+        { texte:"Je ne prends rien à la place : je noterai l'écart sur le bon.", ok:true },
+        { texte:"Je prends 6 boîtes de thé noir à la place : c'est presque pareil.", ok:false },
+        { texte:"Je vais prendre du thé vert dans le rayon pour remplir le bon.", ok:false },
+        { texte:"Je raye la ligne du thé : comme ça, il n'y a plus d'écart.", ok:false },
+      ],
+      observer:"Le client qui veut du thé vert sera-t-il content avec du thé noir ? Qui décide ?",
+      aObserver:"Remplacer un produit sans accord fausse les stocks et la commande. On ne prend rien, et l'écart sera noté sur le bon." },
+    { type:"bon", regle:"ecarts",
+      consigne:"Remplis le bon : choisis le statut de chaque ligne.",
+      lignes:[
+        { id:"the",  nom:"Thé vert",             emoji:"🍵", demande:"6 boîtes",     trouve:"Rien : l'emplacement est vide", attendu:"rupture" },
+        { id:"conf", nom:"Confiture de fraises", emoji:"🍓", demande:"12 pots",      trouve:"8 pots seulement",           attendu:"partiel", manque:4 },
+        { id:"choc", nom:"Chocolat noir",        emoji:"🍫", demande:"10 tablettes", trouve:"1 colis de 10 tablettes",    attendu:"preleve" },
+      ],
+      observer:"Pour chaque ligne, compare la quantité demandée et la quantité trouvée.",
+      aObserver:"Thé : rien trouvé, c'est une rupture. Confiture : 8 sur 12, c'est partiel, il manque 12 – 8 = 4 pots. Chocolat : tout est prélevé." },
+    { type:"qcm", regle:"ecarts",
+      consigne:"Ta préparation est terminée. Que fais-tu du bon ?",
+      choix:[
+        { texte:"Je le remets au responsable et je lui signale les écarts.", ok:true },
+        { texte:"Je le jette : la préparation est finie.", ok:false },
+        { texte:"Je le garde dans ma poche.", ok:false },
+        { texte:"Je change les quantités demandées pour qu'elles correspondent.", ok:false },
+      ],
+      observer:"Qui doit recommander le thé et la confiture ?",
+      aObserver:"Le responsable a besoin du bon pour recommander les produits manquants et prévenir les clients." },
+  ]
+},
+{
+  titre:"Mission finale : ouverture du magasin", niveau:4, competences:["C1","C2","C3","C4","C5"], regle:null, bilan:true,
+  situation:"Mission finale ! Le magasin ouvre dans une heure. Le responsable te confie un bon de 5 lignes. Applique tout ce que tu as découvert.",
+  bon:[ { produit:"Eau minérale", quantite:"à calculer", pcb:"–" }, { produit:"Yaourts aux fruits", quantite:"12 pots", pcb:12 }, { produit:"Lessive liquide", quantite:"4 bidons", pcb:4 }, { produit:"Tomates", quantite:"1 caisse", pcb:"–" }, { produit:"Glaces", quantite:"6 boîtes", pcb:6 } ],
+  etapes:[
+    { type:"quantite",
+      consigne:"Calcule les quantités à prélever.",
+      visuel:{ nom:"Rayon eau minérale", emoji:"💧", capacite:12, reste:4, colonnes:6, unite:"packs" },
+      lignes:[
+        { id:"eau",     nom:"Eau minérale",       emoji:"💧", infos:[["Capacité du rayon","12 packs"],["Il reste en rayon","4 packs"]], question:"Packs à apporter", attendu:8, unite:"packs", regle:"reassort" },
+        { id:"yaourts", nom:"Yaourts aux fruits", emoji:"🍓", infos:[["Quantité demandée","12 pots"],["PCB","12"]], question:"Colis à prendre", attendu:1, unite:"colis", regle:"colis" },
+        { id:"lessive", nom:"Lessive liquide",    emoji:"🧺", infos:[["Quantité demandée","4 bidons"],["PCB","4"]],  question:"Colis à prendre", attendu:1, unite:"colis", regle:"colis" },
+        { id:"glaces",  nom:"Glaces",             emoji:"🍨", infos:[["Quantité demandée","6 boîtes"],["PCB","6"]],  question:"Colis à prendre", attendu:1, unite:"colis", regle:"colis" },
+      ],
+      observer:"Pour l'eau, regarde le rayon. Pour les autres, regarde le PCB.",
+      aObserver:"Eau : 12 – 4 = 8 packs. Yaourts : 12 ÷ 12 = 1 colis. Lessive : 4 ÷ 4 = 1 colis. Glaces : 6 ÷ 6 = 1 colis." },
+    { type:"ordre", regle:"chariot",
+      consigne:"Dans quel ordre prélèves-tu les produits ?",
+      items:[
+        { id:"eau", texte:"💧 Prélever l'eau minérale", rang:1 },
+        { id:"les", texte:"🧺 Prélever la lessive", rang:1 },
+        { id:"tom", texte:"🍅 Prélever les tomates", rang:1 },
+        { id:"yao", texte:"🍓 Prélever les yaourts aux fruits", rang:2 },
+        { id:"gla", texte:"🍨 Prélever les glaces", rang:2 },
+      ],
+      observer:"Sépare ce qui craint la chaleur de ce qui ne la craint pas.",
+      aObserver:"D'abord l'eau, la lessive et les tomates (ordre libre). Les yaourts et les glaces en dernier (ordre libre entre eux)." },
+    { type:"zone", regle:"emplacement",
+      consigne:"Touche la zone de la réserve de chaque produit.",
+      produits:[
+        { id:"eau", nom:"Eau minérale",       emoji:"💧", cible:"allee_c" },
+        { id:"les", nom:"Lessive liquide",    emoji:"🧺", cible:"dph" },
+        { id:"tom", nom:"Tomates",            emoji:"🍅", cible:"fl" },
+        { id:"yao", nom:"Yaourts aux fruits", emoji:"🍓", cible:"froid_pos" },
+        { id:"gla", nom:"Glaces",             emoji:"🍨", cible:"froid_neg" },
+      ],
+      observer:"Reprends le plan de la réserve, zone par zone.",
+      aObserver:"Eau : allée C. Lessive : zone DPH. Tomates : zone fruits et légumes. Yaourts : chambre froide positive. Glaces : chambre froide négative." },
+    { type:"lot", regle:"fifo",
+      consigne:"Choisis le colis de lessive à prélever.",
+      produit:{ nom:"Lessive liquide 2 L ×4", emoji:"🧺", forme:"colis", pcb:4 },
+      lots:[
+        { id:"le15", numero:"LQ1511", recu:"15/11/2026", typeDate:null, date:null, quantite:"1 colis (4 bidons)", etat:"ok" },
+        { id:"le05", numero:"LQ0512", recu:"05/12/2026", typeDate:null, date:null, quantite:"1 colis (4 bidons)", etat:"ok" },
+      ],
+      observer:"Ce produit n'a pas de date limite.",
+      aObserver:"FIFO : le colis reçu le 15/11 part en premier." },
+    { type:"lot", regle:"fl",
+      consigne:"Choisis la caisse de tomates à prélever.",
+      produit:{ nom:"Tomates rondes – caisse de 5 kg", emoji:"🍅", forme:"colis" },
+      lots:[
+        { id:"t11", numero:"F1112", recu:"11/12/2026", typeDate:null, date:null, quantite:"1 caisse (5 kg)", etat:"ok" },
+        { id:"t13", numero:"F1312", recu:"13/12/2026", typeDate:null, date:null, quantite:"1 caisse (5 kg)", etat:"ok" },
+      ],
+      observer:"Les tomates n'ont pas de date imprimée.",
+      aObserver:"FIFO : la caisse reçue le 11/12 part en premier." },
+    { type:"qcm", regle:"port", evenement:"Tu dois soulever un pack d'eau de 9 kg posé au sol pour le mettre sur le chariot.",
+      consigne:"Comment le soulèves-tu ?",
+      choix:[
+        { texte:"Je plie les genoux, dos droit, je garde le pack contre moi et je pousse sur mes jambes.", ok:true },
+        { texte:"Je me penche en avant, jambes tendues, et je tire avec le dos.", ok:false },
+        { texte:"Je le soulève d'une seule main pour aller plus vite.", ok:false },
+        { texte:"Je le tire par le film plastique jusqu'au chariot.", ok:false },
+      ],
+      observer:"Ce sont les jambes qui doivent travailler.",
+      aObserver:"Genoux pliés, dos droit, charge près du corps, on se relève en poussant sur les jambes : le dos est protégé." },
+    { type:"chariot", regle:"chariot",
+      consigne:"Place les produits sur le chariot.",
+      produits:[
+        { id:"eau",     nom:"8 packs d'eau",      emoji:"💧", info:"9 kg chacun", accepte:["bas"] },
+        { id:"lessive", nom:"Lessive liquide",    emoji:"🧺", info:"produit d'entretien", accepte:["bac"] },
+        { id:"tomates", nom:"Caisse de tomates",  emoji:"🍅", info:"fruits fragiles", accepte:["haut"] },
+      ],
+      observer:"Lourd, fragile, entretien : où va chacun ?",
+      aObserver:"L'eau (lourde) en bas, les tomates (fragiles) en haut, la lessive (entretien) dans le bac séparé." },
+    { type:"lot", regle:"fefo",
+      consigne:"Prépare les yaourts aux fruits à prélever.",
+      produit:{ nom:"Yaourts aux fruits ×12", emoji:"🍓", forme:"colis", pcb:12 },
+      lots:[
+        { id:"y13", numero:"YF1312", recu:"03/12/2026", typeDate:"DLC", date:"13/12/2026", quantite:"1 colis (12 pots)", etat:"ok" },
+        { id:"y19", numero:"YF1912", recu:"09/12/2026", typeDate:"DLC", date:"19/12/2026", quantite:"1 colis (12 pots)", etat:"ok" },
+        { id:"y27", numero:"YF2712", recu:"13/12/2026", typeDate:"DLC", date:"27/12/2026", quantite:"1 colis (12 pots)", etat:"ok" },
+      ],
+      observer:"Compare chaque DLC avec la date d'aujourd'hui.",
+      aObserver:"Le lot DLC 13/12 est périmé depuis hier : démarque, et on prévient le responsable. On prélève le lot DLC 19/12, le plus proche parmi les lots bons." },
+    { type:"lot", regle:"fefo",
+      consigne:"Choisis le colis de glaces à prélever.",
+      produit:{ nom:"Glaces vanille ×6", emoji:"🍨", forme:"colis", pcb:6 },
+      lots:[
+        { id:"g06", numero:"GL0627", recu:"20/11/2026", typeDate:"DDM", date:"06/2027", quantite:"1 colis (6 boîtes)", etat:"ok" },
+        { id:"g10", numero:"GL1027", recu:"02/12/2026", typeDate:"DDM", date:"10/2027", quantite:"1 colis (6 boîtes)", etat:"ok" },
+      ],
+      observer:"Les glaces ont une DDM.",
+      aObserver:"FEFO : le lot DDM 06/2027 part en premier." },
+    { type:"rayon", regle:"froid",
+      consigne:"Tu arrives en surface de vente. Touche le rayon où tu vas en premier.",
+      produits:[ { id:"premier", nom:"Mon premier rayon", emoji:"🛒", cible:"r_surgeles" } ],
+      observer:"Quel produit de ton chariot décongèle le plus vite ?",
+      aObserver:"Les glaces en premier (surgelés), puis les yaourts (frais), puis le reste." },
+    { type:"facing", regle:"rotation",
+      consigne:"Range les yaourts aux fruits dans le rayon crèmerie.",
+      rayon:"Rayon crèmerie – yaourts aux fruits",
+      zones:["derriere","devant","retirer"],
+      cartes:[
+        { id:"yv",  nom:"4 pots (déjà en rayon)", emoji:"🍓", date:"DLC 17/12/2026", depart:"derriere", attendu:"devant" },
+        { id:"yp",  nom:"1 pot (déjà en rayon)",  emoji:"🍓", date:"DLC 13/12/2026", depart:"devant",   attendu:"retirer", regle:"dlc_depassee" },
+        { id:"yn",  nom:"12 pots (nouveaux)",     emoji:"🍓", date:"DLC 19/12/2026", depart:"chariot",  attendu:"derriere" },
+      ],
+      observer:"Vérifie aussi ce qui est déjà en rayon.",
+      aObserver:"Un pot du rayon a une DLC dépassée (13/12) : on le retire. Les pots du 17/12 vont devant, les nouveaux du 19/12 derrière." },
+    { type:"facing", regle:"fl",
+      consigne:"Vérifie le bac de tomates : retire celles qui ne doivent pas rester en rayon.",
+      rayon:"Bac de tomates",
+      zones:["bac","retirer"],
+      cartes:[
+        { id:"t1", nom:"Tomate 1", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+        { id:"t2", nom:"Tomate 2", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+        { id:"t3", nom:"Tomate 3", fruit:"tomate", defaut:"choc",  etatTexte:"écrasée, fendue", depart:"bac", attendu:"retirer" },
+        { id:"t4", nom:"Tomate 4", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+        { id:"t5", nom:"Tomate 5", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+        { id:"t6", nom:"Tomate 6", fruit:"tomate", defaut:"moisi", etatTexte:"moisissure", depart:"bac", attendu:"retirer" },
+        { id:"t7", nom:"Tomate 7", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+        { id:"t8", nom:"Tomate 8", fruit:"tomate", defaut:null,    etatTexte:"ferme, bien rouge", depart:"bac", attendu:"bac" },
+      ],
+      observer:"Regarde chaque tomate de près.",
+      aObserver:"2 tomates sont abîmées (écrasée, moisie) : on les retire avant de remplir le bac. Puis les nouvelles au fond, les anciennes dessus." },
+  ]
+},
+];
+
+/* =====================================================================
+   🔧 MOTEUR DE L'APPLICATION – rien à modifier ci-dessous
+   ===================================================================== */
+const N = SCENARIOS.length;
+const NIVEAUX = { 1:"Je me repère", 2:"Je fais tourner les produits", 3:"Hygiène et sécurité", 4:"Missions complètes" };
+const COMPETENCES = {
+  C1:"Exploiter le bon (quantités, PCB, écarts)",
+  C2:"Se repérer (réserve, rayons)",
+  C3:"Faire la rotation (FIFO / FEFO)",
+  C4:"Hygiène et chaîne du froid",
+  C5:"Sécurité",
+};
+const ETATS = { ok:"Bon état", bombee:"Boîte bombée", cabossee:"Boîte cabossée", dechire:"Emballage déchiré" };
+const NIVEAUX_CHARIOT = [ { id:"haut", nom:"⬆️ Niveau haut" }, { id:"milieu", nom:"↔️ Niveau du milieu" }, { id:"bas", nom:"⬇️ Niveau bas" } ];
+const LIB_CHARIOT = { haut:"en haut", milieu:"au milieu", bas:"en bas", bac:"dans le bac séparé" };
+const ZONES_FACING = { derriere:"🔙 Derrière – au fond du rayon", devant:"👤 Devant – côté client, au bord de l'étagère", retirer:"🗑️ Retirer du rayon", chariot:"🛒 Sur le chariot (à ranger)", bac:"Dans le bac" };
+const LIB_FACING = { derriere:"derrière", devant:"devant", retirer:"retirer du rayon", chariot:"sur le chariot", bac:"laisser dans le bac" };
+const LIB_LOT = { prelever:"prélever ce lot", demarque:"mettre en zone Démarque", reserve:"laisser en réserve" };
+const STATUTS = [ { id:"preleve", nom:"📦 Prélevé" }, { id:"partiel", nom:"📉 Partiel" }, { id:"rupture", nom:"🚫 Rupture" } ];
+const JOURS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const CLE_PARTIES = "epc_reassort_parties_v1", CLE_RESULTATS = "epc_reassort_resultats_v1";
+
+/* ---------- Outils ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function melanger(t) { const a = t.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function parseDate(t) {
+  if (!t) return null;
+  const p = String(t).split("/").map(Number);
+  if (p.length === 3) return new Date(p[2], p[1] - 1, p[0]);
+  if (p.length === 2) return new Date(p[1], p[0], 0);   // mm/aaaa : dernier jour du mois
+  return null;
+}
+const AUJ = parseDate(DATE_DU_JOUR);
+const fmtNb = x => String(Math.round(x * 100) / 100).replace(".", ",");
+const pad = n => String(n).padStart(2, "0");
+function fmtDuree(ms) { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${pad(m)} min` : `${m} min ${pad(s % 60)} s`; }
+function fmtMinSec(s) { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(s % 60); }
+function fmtDate(iso) { const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; }
+function fmtHeure(iso) { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function appreciation(note) { const n20 = note * 20 / N; return n20 >= 16 ? "Très bonne maîtrise" : n20 >= 12 ? "Bonne maîtrise" : n20 >= 8 ? "Maîtrise fragile" : "À retravailler"; }
+const nomZone = id => { const z = ZONES_RESERVE.find(z => z.id === id); return z ? z.nom + (z.id.startsWith("allee") ? " – " + z.detail : "") : id; };
+const nomRayon = id => (RAYONS.find(r => r.id === id) || {}).nom || id;
+const capitale = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Sauvegarde (toujours protégée par try/catch) ---------- */
+const Stock = (() => {
+  const mem = {}; let dispo = true;
+  try { const k = "__epc_test"; localStorage.setItem(k, "1"); localStorage.removeItem(k); } catch (e) { dispo = false; }
+  return {
+    get dispo() { return dispo; },
+    lire(k, def) {
+      try { if (dispo) { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } } catch (e) { dispo = false; }
+      try { return k in mem ? JSON.parse(mem[k]) : def; } catch (e) { return def; }
+    },
+    ecrire(k, v) {
+      const s = JSON.stringify(v); mem[k] = s;
+      try { if (dispo) localStorage.setItem(k, s); } catch (e) { dispo = false; }
+    },
+  };
+})();
+
+/* ---------- Fenêtre intégrée (remplace alert / confirm / prompt) ---------- */
+const M = { ouvert:false, fermable:true, retour:null };
+function ouvrirModale({ titre, html, boutons = [], large = false, fermable = true, auOuvert = null }) {
+  $("#m-titre").textContent = titre;
+  $("#m-corps").innerHTML = html;
+  const pied = $("#m-pied"); pied.innerHTML = "";
+  boutons.forEach(b => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "btn " + (b.cls || ""); el.innerHTML = b.label;
+    el.addEventListener("click", () => { if (b.action && b.action() === false) return; fermerModale(); });
+    pied.appendChild(el);
+  });
+  pied.hidden = !boutons.length;
+  $("#modale").classList.toggle("large", large);
+  $("#m-x").hidden = !fermable; M.fermable = fermable;
+  M.retour = document.activeElement;
+  $("#voile").classList.add("ouvert"); M.ouvert = true;
+  if (auOuvert) auOuvert($("#m-corps"));
+  setTimeout(() => {
+    const f = $("#m-corps").querySelector("input,select,textarea") || pied.querySelector(".prim") || pied.querySelector("button") || $("#m-x");
+    if (f) f.focus();
+  }, 30);
+}
+function fermerModale() {
+  $("#voile").classList.remove("ouvert"); M.ouvert = false;
+  try { if (M.retour && document.contains(M.retour)) M.retour.focus(); } catch (e) {}
+}
+
+function ouvrirLexique() {
+  const L = LEXIQUE.slice().sort((a, b) => a[0].localeCompare(b[0], "fr"));
+  ouvrirModale({ titre:"📖 Lexique", html:`<p class="muted">Le sens des mots du métier.</p><dl class="lex">${L.map(([m, d]) => `<dt>${esc(m)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`, boutons:[{ label:"Fermer", cls:"sombre" }] });
+}
+function carnetHtml(liste) {
+  if (!liste.length) return `<p class="muted">Ton carnet est encore vide. Tu y trouveras les règles que tu découvres à la fin de chaque scénario.</p>`;
+  return `<ol class="carnet-l">${liste.map(id => { const r = REGLES[id]; const n = SCENARIOS.findIndex(s => s.regle === id) + 1; return `<li><b>📌 ${esc(r.nom)}</b>${esc(r.texte)}${n ? `<br><small>Découverte au scénario ${n}</small>` : ""}</li>`; }).join("")}</ol>`;
+}
+function ouvrirCarnet() { ouvrirModale({ titre:"📒 Mon carnet de règles", html: carnetHtml(J ? J.carnet : []), boutons:[{ label:"Fermer", cls:"sombre" }] }); }
+
+/* =====================================================================
+   ÉTAT DE LA PARTIE
+   ===================================================================== */
+let J = null;      // partie en cours (sauvegardée)
+let U = null;      // étape affichée : { et, st, corrige, crit }
+let t0 = 0, minuteur = null, PROF = { classe:"", tri:"date", sens:-1 };
+
+function cleJoueur(p, c) { return p.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") + "|" + c; }
+function tempsEcoule() { return J ? J.ecoule + (Date.now() - t0) : 0; }
+function figerChrono() { if (J) { J.ecoule = tempsEcoule(); t0 = Date.now(); } }
+function sauver() {
+  if (!J) return;
+  figerChrono();
+  const P = Stock.lire(CLE_PARTIES, {}); P[J.cle] = J; Stock.ecrire(CLE_PARTIES, P);
+}
+function afficherChrono() { if (J) $("#b-chrono").textContent = "⏱ " + fmtMinSec(Math.floor(tempsEcoule() / 1000)); }
+function demarrerChrono() { t0 = Date.now(); clearInterval(minuteur); minuteur = setInterval(afficherChrono, 1000); afficherChrono(); }
+function montrer(id) { document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("actif", e.id === id)); window.scrollTo(0, 0); }
+const cleEtape = () => `${J.s}-${J.e}`;
+
+function nouvellePartie(prenom, classe) {
+  J = {
+    cle: cleJoueur(prenom, classe), prenom: capitale(prenom), classe, debut: new Date().toISOString(),
+    ecoule: 0, s: 0, e: 0, phase: "intro",
+    res: SCENARIOS.map(() => ({ erreurs: 0, indices: 0, points: null, fini: false, criteres: [] })),
+    carnet: [], indicesVus: [],
+  };
+  lancer();
+}
+function lancer() {
+  montrer("ecran-jeu");
+  demarrerChrono();
+  if (J.phase === "corrige") apresCorrection();
+  sauver();
+  afficher();
+}
+function afficher() {
+  majBandeau();
+  if (J.phase === "intro") rendreIntro();
+  else if (J.phase === "finScenario") rendreFinScenario();
+  else rendreEtape();
+}
+function majBandeau() {
+  $("#b-qui").innerHTML = `👤 ${esc(J.prenom)}<small>${esc(J.classe)}</small>`;
+  const s = Math.min(J.s, N - 1), sc = SCENARIOS[s];
+  $("#b-prog").textContent = J.phase === "intro" ? `${N} scénarios – 4 niveaux` : `Scénario ${s + 1}/${N} – Niveau ${sc.niveau}`;
+  $("#b-barre").style.width = (J.res.filter(r => r.fini).length / N * 100) + "%";
+  $("#b-jour").innerHTML = `<small>📅 Aujourd'hui</small>${JOURS[AUJ.getDay()]} ${esc(DATE_DU_JOUR)}`;
+}
+
+/* ---------- Écran d'introduction ---------- */
+function rendreIntro() {
+  $("#jeu").innerHTML = `<div class="intro-j">
+    <h2 style="font-size:32px">Bonjour ${esc(J.prenom)} ! 👋</h2>
+    <p>Aujourd'hui, tu travailles à la ${esc(NOM_MAGASIN)}. Tu vas préparer des commandes en réserve et remplir les rayons.</p>
+    <ul>
+      <li>👆 <b>Pour déplacer un produit</b> : touche-le, puis touche l'endroit où le mettre. Sur ordinateur, tu peux aussi le glisser.</li>
+      <li>🔍 <b>Observer</b> : un indice si tu bloques. Il ne fait pas perdre de points.</li>
+      <li>📖 <b>Lexique</b> : le sens des mots du métier, en haut de l'écran.</li>
+      <li>📒 <b>Carnet de règles</b> : les règles que tu découvres. Relis-le quand tu veux.</li>
+      <li>✅ <b>Valider</b> : réfléchis bien avant. Il n'y a pas de second essai.</li>
+    </ul>
+    <div class="actions"><button class="btn prim" type="button" data-btn="go">Commencer le scénario 1 ➜</button></div>
+  </div>`;
+}
+
+/* ---------- Affichage d'une étape ---------- */
+function enteteScenario(sc) {
+  const bon = sc.bon ? `<details class="bonp" ${J.e === 0 ? "open" : ""}><summary class="h"><span>📄 Bon de préparation n° ${String(J.s + 1).padStart(3, "0")}</span><span class="d">${esc(DATE_DU_JOUR)}</span></summary>
+      <table><thead><tr><th>Produit</th><th class="n">Quantité demandée</th><th class="n">PCB</th></tr></thead>
+      <tbody>${sc.bon.map(l => `<tr><td>${esc(l.produit)}</td><td class="n">${esc(l.quantite)}</td><td class="n">${esc(l.pcb)}</td></tr>`).join("")}</tbody></table></details>` : "";
+  return `<div class="scen-tete"><div><span class="niv">Niveau ${sc.niveau} – ${esc(NIVEAUX[sc.niveau])}</span><h2>Scénario ${J.s + 1} : ${esc(sc.titre)}</h2></div>
+      <span class="etape-n">Étape ${J.e + 1} sur ${sc.etapes.length}</span></div>
+    <div class="situation"><span class="av" aria-hidden="true">🧑‍💼</span><p><span class="t">Situation</span>${esc(sc.situation)}</p></div>${bon}`;
+}
+function aideType(et) {
+  const g = " Sur ordinateur, tu peux aussi glisser-déposer.";
+  switch (et.type) {
+    case "zone": return et.produits.length === 1 ? "Touche la bonne zone sur le plan de la réserve." : "Touche un produit, puis touche sa zone sur le plan." + g;
+    case "rayon": return et.produits.length === 1 ? "Touche le bon rayon sur le plan du magasin." : "Touche un produit, puis touche son rayon sur le plan." + g;
+    case "classement": return "Touche un produit, puis touche la bonne case." + g;
+    case "chariot": return "Touche un produit, puis touche l'endroit du chariot où le poser." + g;
+    case "lot": return "Touche une étiquette, puis touche ce que tu en fais : Prélever, Zone Démarque ou Laisser en réserve." + g;
+    case "facing": return "Touche un produit, puis touche l'endroit où le mettre." + g;
+    case "ordre": return "Touche une étiquette, puis touche la case numéro où la placer." + g;
+    case "quantite": return "Écris ta réponse, ou utilise les boutons − et +.";
+    case "bon": return "Pour chaque ligne, touche le bon statut.";
+    case "qcm": return et.multiple ? "Plusieurs réponses possibles : coche toutes les bonnes." : "Une seule bonne réponse.";
+    case "chasse": return "Touche chaque erreur que tu vois. Touche-la encore pour enlever ton signalement.";
+  }
+  return "";
+}
+function rendreEtape() {
+  const sc = SCENARIOS[J.s], et = sc.etapes[J.e], T = TYPES[et.type];
+  U = { et, st: T.init(et), corrige: false, crit: null };
+  $("#jeu").innerHTML = `${enteteScenario(sc)}
+    ${et.evenement ? `<div class="evt" role="alert"><strong>⚠️ Événement imprévu</strong>${esc(et.evenement)}</div>` : ""}
+    <h3 class="consigne" id="consigne" tabindex="-1">👉 ${esc(et.consigne)}</h3>
+    <p class="aide">${esc(aideType(et))}</p>
+    <div id="zet"></div>
+    <div id="indice"></div>
+    <div class="actions" id="act"></div>
+    <div id="correc"></div>`;
+  rafraichir();
+}
+function rafraichir() {
+  const { et, st, corrige } = U, T = TYPES[et.type];
+  const a = document.activeElement, z = $("#zet");
+  let cle = null;
+  if (a && z.contains(a)) cle = ["item", "dest", "act"].map(k => a.dataset && a.dataset[k] !== undefined ? [k, a.dataset[k]] : null).find(Boolean);
+  z.innerHTML = T.rendu(et, st, corrige);
+  z.classList.toggle("choix-actif", !corrige && !!st.sel);
+  majActions();
+  if (cle) { const el = [...z.querySelectorAll(`[data-${cle[0]}]`)].find(e => e.dataset[cle[0]] === cle[1]); if (el && el.focus) el.focus({ preventScroll: true }); }
+}
+function majActions() {
+  const act = $("#act");
+  if (U.corrige) { act.innerHTML = ""; return; }
+  const c = TYPES[U.et.type].complet(U.et, U.st);
+  act.innerHTML = `<button class="btn" type="button" data-btn="observer">🔍 Observer</button>
+    <button class="btn prim" type="button" data-btn="valider" ${c === true ? "" : "disabled"}>✅ Valider</button>
+    <span class="raison" aria-live="polite">${c === true ? "Vérifie bien, puis valide." : esc(c)}</span>`;
+}
+function flash(msg) {
+  const r = $("#act .raison"); if (!r) return;
+  r.textContent = msg; r.classList.add("ko-t");
+  clearTimeout(flash.t); flash.t = setTimeout(() => { if (U && !U.corrige) majActions(); }, 2200);
+}
+function observer() {
+  const k = cleEtape();
+  if (!J.indicesVus.includes(k)) { J.indicesVus.push(k); J.res[J.s].indices++; sauver(); }
+  $("#indice").innerHTML = `<div class="indice" role="status">🔍 <b>Observe :</b> ${esc(U.et.observer || "Regarde bien chaque détail.")}</div>`;
+}
+function grouper(crit) {
+  const out = [], g = {};
+  crit.forEach(c => {
+    if (c.groupe && c.ok) { if (!g[c.groupe]) { g[c.groupe] = { ok: true, n: 0, texte: c.groupeTexte }; out.push(g[c.groupe]); } g[c.groupe].n++; }
+    else out.push(c);
+  });
+  return out.map(c => c.n ? { ok: true, texte: `${c.n} ${c.texte}` } : c);
+}
+function valider() {
+  const T = TYPES[U.et.type];
+  if (U.corrige || T.complet(U.et, U.st) !== true) return;
+  const crit = T.evaluer(U.et, U.st).map(c => ({ ...c, regle: c.regle || U.et.regle || null }));
+  const err = crit.filter(c => !c.ok).length;
+  const R = J.res[J.s];
+  R.erreurs += err;
+  crit.forEach(c => R.criteres.push({ ok: c.ok, regle: c.regle }));
+  U.corrige = true; U.crit = crit; U.st.sel = null;
+  J.phase = "corrige"; sauver();
+  rafraichir();
+  const dernier = J.e === SCENARIOS[J.s].etapes.length - 1;
+  $("#correc").innerHTML = `<section class="correc" id="correc-box" tabindex="-1">
+      <h3>${err === 0 ? "✅ Bravo, tout est juste !" : "📝 Correction"}</h3>
+      <ul class="crit">${grouper(crit).map(c => `<li class="${c.ok ? "ok" : "ko"}"><span class="ic" aria-hidden="true">${c.ok ? "✅" : "❌"}</span><span class="tx"><b>${c.ok ? "Juste" : "Erreur"} :</b> ${esc(c.texte)}${c.detail ? `<span class="dt">${esc(c.detail)}</span>` : ""}</span></li>`).join("")}</ul>
+      <p class="bilan-e">${err === 0 ? "0 erreur à cette étape." : err === 1 ? "❌ 1 erreur à cette étape." : `❌ ${err} erreurs à cette étape.`}</p>
+    </section>
+    <section class="aobs"><h3>👀 Ce qu'il fallait observer</h3><p>${esc(U.et.aObserver)}</p></section>
+    <div class="actions"><button class="btn prim" type="button" data-btn="continuer">${dernier ? "Terminer le scénario ➜" : "Étape suivante ➜"}</button></div>`;
+  const box = $("#correc-box"); box.scrollIntoView({ behavior: "smooth", block: "start" }); box.focus({ preventScroll: true });
+}
+function apresCorrection() {
+  const sc = SCENARIOS[J.s];
+  if (J.e < sc.etapes.length - 1) { J.e++; J.phase = "etape"; return; }
+  const R = J.res[J.s];
+  R.fini = true; R.points = Math.max(0, 1 - 0.25 * R.erreurs);
+  if (sc.regle && !J.carnet.includes(sc.regle)) J.carnet.push(sc.regle);
+  J.phase = "finScenario";
+}
+function continuer() { apresCorrection(); sauver(); afficher(); window.scrollTo(0, 0); }
+function suivant() {
+  J.s++; J.e = 0;
+  if (J.s >= N) { terminer(); return; }
+  J.phase = "etape"; sauver(); afficher(); window.scrollTo(0, 0);
+}
+function bilanRegles(R) {
+  const m = new Map();
+  R.criteres.forEach(c => { if (!c.regle || !REGLES[c.regle]) return; if (!m.has(c.regle)) m.set(c.regle, true); if (!c.ok) m.set(c.regle, false); });
+  return [...m];
+}
+function rendreFinScenario() {
+  const sc = SCENARIOS[J.s], R = J.res[J.s];
+  const bilan = sc.bilan ? `<section class="bilan"><h3>🧾 Bilan de mission</h3><p class="muted">Les règles de ton carnet que cette mission demandait :</p>
+      <ul class="crit">${bilanRegles(R).map(([id, ok]) => `<li class="${ok ? "ok" : "ko"}"><span class="ic" aria-hidden="true">${ok ? "✅" : "❌"}</span><span class="tx"><b>${ok ? "Appliquée" : "Oubliée"} :</b> ${esc(REGLES[id].nom)}${id === sc.regle ? " (nouvelle règle)" : ""}${ok ? "" : `<span class="dt">${esc(REGLES[id].texte)}</span>`}</span></li>`).join("")}</ul></section>` : "";
+  const regle = sc.regle ? `<section class="regle"><h3>📌 La règle</h3><p>${esc(REGLES[sc.regle].texte)}</p><small>✍️ Elle est ajoutée à ton carnet de règles.</small></section>` : "";
+  $("#jeu").innerHTML = `<div class="fin-sc">
+    <span class="niv">Niveau ${sc.niveau} – ${esc(NIVEAUX[sc.niveau])}</span>
+    <h2>Scénario ${J.s + 1} terminé : ${esc(sc.titre)}</h2>
+    <div class="score"><span class="pill">${R.erreurs === 0 ? "✅" : "📝"} Erreurs : ${R.erreurs}</span><span class="pill">⭐ Points : ${fmtNb(R.points)} / 1</span><span class="pill">🔍 Indices : ${R.indices}</span></div>
+    ${bilan}${regle}
+    <div class="actions"><button class="btn prim" type="button" data-btn="suivant">${J.s === N - 1 ? "Voir mes résultats ➜" : "Scénario suivant ➜"}</button></div></div>`;
+}
+
+/* =====================================================================
+   LES TYPES D'ÉTAPES
+   Chaque type : init, rendu, complet, evaluer (+ item / dest / act)
+   ===================================================================== */
+function initPlacement(liste) { return { sel: liste.length === 1 ? liste[0].id : null, place: {}, ordre: melanger(liste.map(p => p.id)), seul: liste.length === 1 }; }
+function itemPlacement(et, st, id) { st.sel = st.seul ? id : (st.sel === id ? null : id); }
+function destPlacement(et, st, d) {
+  if (!st.sel) return;
+  if (d === "__banque") delete st.place[st.sel]; else st.place[st.sel] = d;
+  if (!st.seul) st.sel = null;
+}
+function chipHtml(p, st, cor, o = {}) {
+  const det = p.detail || p.info, x = o.mini ? " mini" : "";
+  const corps = `<span class="em" aria-hidden="true">${p.emoji || ""}</span><span>${esc(p.nom)}${det ? `<span class="det">${esc(det)}</span>` : ""}`;
+  if (cor) return `<span class="it${x} ${o.ok ? "m-ok" : "m-ko"}">${corps}${o.note ? `<span class="note-c ${o.ok ? "ok" : "ko"}">${esc(o.note)}</span>` : ""}</span></span>`;
+  const s = st.sel === p.id;
+  return `<button type="button" class="it${x}${s ? " sel" : ""}" data-item="${esc(p.id)}" draggable="true" aria-pressed="${s}">${corps}</span>${s ? `<span class="tag-sel" aria-hidden="true">✋</span>` : ""}</button>`;
+}
+function banqueHtml(liste, st, lbl = "À placer :") {
+  const reste = st.ordre.filter(id => !st.place[id]).map(id => liste.find(p => p.id === id));
+  return `<div class="banque" data-dest="__banque"><span class="lbl">${esc(lbl)}</span>${reste.map(p => chipHtml(p, st, false)).join("") || `<span class="muted">✔️ Tout est placé. Tu peux encore déplacer un produit.</span>`}</div>`;
+}
+const dst = (cor, id, label) => cor ? "" : `role="button" tabindex="0" data-dest="${esc(id)}"${label ? ` aria-label="${esc(label)}"` : ""}`;
+
+function planHtml(kind, contenu, cor, choisies = []) {
+  const zones = kind === "reserve" ? ZONES_RESERVE : RAYONS;
+  const tuiles = zones.map(z => `<div class="zn c-${z.couleur}${kind === "reserve" && z.id === "dph" ? " dph-sep" : ""}${choisies.includes(z.id) ? " choisie" : ""}" style="grid-area:${z.aire}" ${dst(cor, z.id, z.nom + (z.detail ? " – " + z.detail : ""))}>
+      <span class="zi" aria-hidden="true">${z.icone}</span><span class="zt">${esc(z.nom)}</span>${z.detail ? `<span class="zd">${esc(z.detail)}</span>` : ""}${z.temp ? `<span class="temp">${z.temp}</span>` : ""}<span class="contenu">${contenu(z.id)}</span></div>`).join("");
+  const deco = kind === "reserve"
+    ? `<div class="deco" style="grid-area:mat"><b>🧰 Matériel :</b><span>🛒 Chariot à 3 niveaux avec bac séparé</span><span>🔧 Transpalette manuel</span><span>⬆️ Escabeau</span><span>✂️ Cutter de sécurité</span><span>🧤 Gants</span></div>
+       <div class="deco" style="grid-area:quai"><b>🚚 Quai de réception</b><span>➡️ Vers la surface de vente</span></div>`
+    : `<div class="deco" style="grid-area:caisse"><b>💳 Caisses</b><span>🚪 Entrée des clients</span></div>`;
+  return `<p class="plan-titre">🗺️ ${kind === "reserve" ? "Plan de la réserve (vue de dessus)" : "Plan du magasin : la surface de vente"}</p><div class="plan ${kind === "reserve" ? "res" : "surf"}">${tuiles}${deco}</div>`;
+}
+function rendrePlan(et, st, cor, kind) {
+  const L = et.produits, nomL = kind === "reserve" ? nomZone : nomRayon;
+  let h = "";
+  if (!cor) h += st.seul
+    ? `<div class="banque"><span class="lbl">Produit :</span><span class="it"><span class="em" aria-hidden="true">${L[0].emoji}</span>${esc(L[0].nom)}</span></div>`
+    : banqueHtml(L, st);
+  const contenu = id => L.filter(p => st.place[p.id] === id).map(p => cor
+    ? chipHtml(p, st, true, { mini: true, ok: p.cible === id, note: p.cible === id ? "✅ Juste" : "❌ Il fallait : " + nomL(p.cible) })
+    : (st.seul ? `<span class="it mini"><span class="em" aria-hidden="true">${p.emoji}</span>${esc(p.nom)}</span>` : chipHtml(p, st, false, { mini: true }))).join("");
+  return h + planHtml(kind, contenu, cor, st.seul ? Object.values(st.place) : []);
+}
+function typePlan(kind) {
+  const nomL = kind === "reserve" ? nomZone : nomRayon;
+  return {
+    init: et => initPlacement(et.produits),
+    item: itemPlacement, dest: destPlacement,
+    complet: (et, st) => et.produits.every(p => st.place[p.id]) ? true : (st.seul ? (kind === "reserve" ? "Touche une zone sur le plan." : "Touche un rayon sur le plan.") : "Place tous les produits sur le plan."),
+    rendu: (et, st, cor) => rendrePlan(et, st, cor, kind),
+    evaluer: (et, st) => et.produits.map(p => ({ ok: st.place[p.id] === p.cible, texte: st.seul && p.id === "premier" ? `Premier rayon : ${nomL(p.cible)}` : `${p.nom} → ${nomL(p.cible)}` })),
+  };
+}
+
+/* ----- Lots : FIFO / FEFO / démarque (réponse calculée) ----- */
+function analyseLot(l) {
+  if (l.etat && l.etat !== "ok") return { raison: (ETATS[l.etat] || l.etat).toLowerCase(), regle: "non_conforme" };
+  if (l.typeDate === "DLC" && parseDate(l.date) < AUJ) return { raison: "DLC dépassée", regle: "dlc_depassee" };
+  return null;
+}
+function lotAttendu(et) {
+  const nc = et.lots.filter(l => analyseLot(l)), ok = et.lots.filter(l => !analyseLot(l));
+  const k = l => [l.date ? parseDate(l.date).getTime() : Infinity, l.recu ? parseDate(l.recu).getTime() : Infinity];
+  ok.sort((a, b) => { const A = k(a), B = k(b); return (A[0] - B[0]) || (A[1] - B[1]); });
+  return { prelever: ok[0] && ok[0].id, demarque: nc.map(l => l.id), tri: ok };
+}
+function descLot(l, et) {
+  const jumeau = et && et.lots.some(x => x !== l && x.numero === l.numero);
+  return [`lot n° ${l.numero}`, l.quantite, l.typeDate ? `${l.typeDate} ${l.date}` : `reçu le ${l.recu}`, jumeau ? (ETATS[l.etat] || l.etat).toLowerCase() : null].filter(Boolean).join(" – ");
+}
+function svgEtat(etat, forme) {
+  if (forme === "boite") {
+    const b = etat === "bombee";
+    return `<svg viewBox="0 0 48 58" aria-hidden="true">
+      ${b ? `<path d="M8 16 Q3 30 8 44 L40 44 Q45 30 40 16 Z" fill="#e3e6e9" stroke="#333" stroke-width="2.5"/><path d="M6 24 Q3 30 6 36 L42 36 Q45 30 42 24 Z" fill="#7bb662" stroke="#333" stroke-width="1.5"/>`
+           : `<rect x="8" y="14" width="32" height="32" fill="#e3e6e9" stroke="#333" stroke-width="2.5"/><rect x="8" y="23" width="32" height="14" fill="#7bb662" stroke="#333" stroke-width="1.5"/>`}
+      ${etat === "cabossee" ? `<path d="M40 20 l-8 6 8 6" fill="#bbb" stroke="#333" stroke-width="2"/>` : ""}
+      ${b ? `<path d="M8 16 C8 1 40 1 40 16" fill="#d5dade" stroke="#333" stroke-width="2.5"/><path d="M8 44 C8 57 40 57 40 44" fill="#c4c9ce" stroke="#333" stroke-width="2.5"/>`
+           : `<ellipse cx="24" cy="14" rx="16" ry="5" fill="#d5dade" stroke="#333" stroke-width="2.5"/><ellipse cx="24" cy="46" rx="16" ry="5" fill="#c4c9ce" stroke="#333" stroke-width="2.5"/>`}
+    </svg>`;
+  }
+  const d = etat === "dechire";
+  return `<svg viewBox="0 0 48 58" aria-hidden="true">
+    <polygon points="4,20 38,20 46,12 12,12" fill="#d9ad6d" stroke="#6b4a22" stroke-width="2"/>
+    <rect x="4" y="20" width="34" height="30" fill="#c99a5b" stroke="#6b4a22" stroke-width="2"/>
+    <polygon points="38,20 46,12 46,42 38,50" fill="#b0834a" stroke="#6b4a22" stroke-width="2"/>
+    <rect x="18" y="20" width="7" height="30" fill="#e8d3a8" opacity=".8"/>
+    ${d ? `<path d="M6 28 L12 24 L15 31 L21 26 L24 34 L30 28 L34 36 L30 44 L24 40 L19 46 L14 39 L8 43 Z" fill="#4a2f12" stroke="#2b1a08" stroke-width="1.5"/>` : ""}
+  </svg>`;
+}
+function etiquetteHtml(et, l, st, cor, att) {
+  const P = et.produit, d = st.dest[l.id] || "reserve";
+  const badge = d === "prelever" ? "🛒 À prélever" : d === "demarque" ? "🗑️ En démarque" : "";
+  const date = l.typeDate
+    ? `<span class="dt"><span class="lab">${l.typeDate === "DLC" ? "À consommer jusqu'au :" : "À consommer de préférence avant fin :"}</span><span class="big">${esc(l.date)}</span></span>`
+    : `<span class="dt sans">Pas de date limite sur ce produit</span>`;
+  let corr = "", cls = "";
+  if (cor) {
+    const a = att.prelever === l.id ? "prelever" : att.demarque.includes(l.id) ? "demarque" : "reserve", ok = a === d;
+    cls = ok ? " m-ok" : " m-ko";
+    corr = `<span class="note-c ${ok ? "ok" : "ko"}">${ok ? "✅ Juste" : "❌ Il fallait : " + LIB_LOT[a]}</span>`;
+  }
+  const inner = `${badge ? `<span class="badge-d">${badge}</span>` : ""}
+    <span class="p"><span class="em" aria-hidden="true">${P.emoji}</span>${esc(P.nom)}</span>
+    <span class="meta"><span>Lot n° <b>${esc(l.numero)}</b></span>${P.pcb ? `<span>PCB <b>${P.pcb}</b></span>` : ""}<span>Quantité : <b>${esc(l.quantite)}</b></span></span>
+    <span class="duo"><span><span class="lab">Reçu le :</span><span class="recu">${esc(l.recu)}</span></span><span class="etat">${svgEtat(l.etat, P.forme)}<span>État :<br>${esc(ETATS[l.etat] || l.etat)}</span></span></span>
+    ${date}${corr}`;
+  return cor ? `<div class="etq${cls}">${inner}</div>`
+    : `<button type="button" class="etq${st.sel === l.id ? " sel" : ""}" data-item="${esc(l.id)}" draggable="true" aria-pressed="${st.sel === l.id}">${inner}</button>`;
+}
+
+/* ----- Dessins : fruits ----- */
+function svgFruit(f, def) {
+  let s;
+  if (f === "pomme") {
+    s = `<path d="M30 18c-6-5-18-4-21 7-3 12 4 27 13 29 4 1 6-1 8-1s4 2 8 1c9-2 16-17 13-29-3-11-15-12-21-7z" fill="#d62f2f" stroke="#8e1b1b" stroke-width="2"/>
+      <path d="M30 18c0-5 1-9 4-12" stroke="#5a3d1c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 10c5-5 11-4 13-2-3 5-9 6-13 2z" fill="#4caf50"/>
+      <ellipse cx="19" cy="28" rx="4" ry="6" fill="#fff" opacity=".35"/>`;
+  } else {
+    s = `<circle cx="30" cy="35" r="21" fill="#e5383b" stroke="#9b1c1f" stroke-width="2"/>
+      <path d="M30 13l3 6 7-2-4 6 6 4h-8l-4 6-4-6h-8l6-4-4-6 7 2z" fill="#3a8f3a" stroke="#1f5e1f" stroke-width="1"/>
+      <ellipse cx="21" cy="30" rx="4" ry="6" fill="#fff" opacity=".35"/>`;
+  }
+  if (def === "tache") s += `<ellipse cx="36" cy="37" rx="10" ry="8" fill="#6b3b1a" opacity=".9"/><ellipse cx="33" cy="35" rx="4" ry="3" fill="#3f220c"/>`;
+  if (def === "choc") s += f === "pomme"
+    ? `<ellipse cx="25" cy="39" rx="11" ry="9" fill="#5e2219" opacity=".7"/><path d="M18 37q7 5 14 0" stroke="#3a120c" stroke-width="2" fill="none"/>`
+    : `<ellipse cx="31" cy="40" rx="15" ry="9" fill="#9b1c1f" opacity=".75"/><path d="M20 34l6 5-3 5 8 5 3-6 7 3" stroke="#4a0c0d" stroke-width="2.5" fill="none"/>`;
+  if (def === "moisi") s += `<g fill="#eef2e6" stroke="#a9b596" stroke-width="1.5"><circle cx="34" cy="38" r="7"/><circle cx="26" cy="43" r="5"/><circle cx="40" cy="31" r="4.5"/><circle cx="28" cy="35" r="3"/></g>`;
+  return `<svg viewBox="0 0 60 60" aria-hidden="true">${s}</svg>`;
+}
+
+/* ----- Dessin : la scène de la réserve (chasse aux erreurs) ----- */
+const SCENE_FOND = `<rect width="1000" height="345" fill="#e8e2d6"/><rect y="345" width="1000" height="225" fill="#bcb6a9"/><rect y="340" width="1000" height="8" fill="#8f897c"/><path d="M0 430H1000M0 505H1000" stroke="#aaa498" stroke-width="2"/>`;
+const bouteillesJavel = [252, 302, 352].map(x => `<path d="M${x} 132V94Q${x} 84 ${x + 10} 82H${x + 30}Q${x + 40} 84 ${x + 40} 94V132Z" fill="#fff" stroke="#333" stroke-width="2.5"/><rect x="${x + 13}" y="68" width="14" height="15" rx="3" fill="#d62828"/><path d="M${x + 20} 96l9 9-9 9-9-9z" fill="#f59e0b" stroke="#333" stroke-width="1.5"/>`).join("");
+const boites = (xs, y, h, fill, stroke) => xs.map(x => `<rect x="${x}" y="${y}" width="36" height="${h}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`).join("");
+const etiqEtagere = (x, y, w, t) => `<rect x="${x}" y="${y}" width="${w}" height="22" rx="3" fill="#fff" stroke="#333" stroke-width="2"/><text x="${x + w / 2}" y="${y + 16}" font-size="14" font-weight="800" text-anchor="middle" fill="#111">${t}</text>`;
+const DESSINS = {
+  porte: { label:"Porte", hit:[18, 34, 200, 340], lbl:[117, 362], svg:`
+    <rect x="22" y="40" width="190" height="298" fill="#d4e6f1" stroke="#6b8fa6" stroke-width="3"/>
+    <rect x="34" y="48" width="166" height="28" rx="4" fill="#fff" stroke="#6b8fa6" stroke-width="2"/>
+    <text x="117" y="68" font-size="15" font-weight="800" text-anchor="middle" fill="#0a3550">CHAMBRE FROIDE +</text>
+    <rect x="52" y="96" width="112" height="242" fill="#16344f"/>
+    <polygon points="164,96 208,112 208,328 164,338" fill="#eef5fa" stroke="#6b8fa6" stroke-width="3"/>
+    <rect x="192" y="200" width="8" height="34" rx="3" fill="#6b8fa6"/>
+    <path d="M64 175q14-12 28 0t28 0t28 0M70 220q14-12 28 0t28 0t28 0M64 262q14-12 28 0t28 0t28 0" stroke="#cfe8ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <text x="108" y="145" font-size="30" text-anchor="middle">❄️</text>
+    <rect x="62" y="294" width="92" height="32" rx="5" fill="#111"/>
+    <text x="108" y="317" font-size="21" font-weight="800" text-anchor="middle" fill="#ff6a5f">+8 °C</text>` },
+  carton: { label:"Carton", hit:[28, 425, 160, 142], lbl:[102, 552], svg:`
+    <polygon points="45,455 150,455 172,440 67,440" fill="#d9ad6d" stroke="#6b4a22" stroke-width="3"/>
+    <rect x="45" y="455" width="105" height="72" fill="#c99a5b" stroke="#6b4a22" stroke-width="3"/>
+    <polygon points="150,455 172,440 172,512 150,527" fill="#b0834a" stroke="#6b4a22" stroke-width="3"/>
+    <rect x="88" y="455" width="18" height="72" fill="#e8d3a8" opacity=".75"/>
+    <text x="97" y="497" font-size="16" font-weight="800" text-anchor="middle" fill="#3b2510">FARINE</text>` },
+  etagere1: { label:"Étagère 1", hit:[232, 46, 196, 330], lbl:[330, 362], svg:`
+    <rect x="238" y="52" width="10" height="286" fill="#6f747c"/><rect x="412" y="52" width="10" height="286" fill="#6f747c"/>
+    ${bouteillesJavel}
+    <path d="M332 140q-5 8 0 12q5-4 0-12zM338 156q-4 7 0 10q4-3 0-10z" fill="#7cc4ff"/>
+    ${boites([256, 298, 340, 376], 162, 62, "#f2c94c", "#8a6d00")}
+    ${boites([256, 298, 340, 376], 254, 62, "#f2c94c", "#8a6d00")}
+    <rect x="238" y="132" width="184" height="9" fill="#8a9099"/><rect x="238" y="224" width="184" height="9" fill="#8a9099"/><rect x="238" y="316" width="184" height="9" fill="#8a9099"/>
+    ${etiqEtagere(268, 128, 124, "EAU DE JAVEL")}${etiqEtagere(290, 220, 80, "PÂTES")}${etiqEtagere(290, 312, 80, "PÂTES")}` },
+  colis: { label:"Colis", hit:[440, 186, 166, 190], lbl:[523, 362], svg:`
+    <rect x="448" y="282" width="150" height="10" fill="#8a6d4b"/><rect x="456" y="292" width="9" height="46" fill="#6e5538"/><rect x="580" y="292" width="9" height="46" fill="#6e5538"/>
+    <rect x="460" y="194" width="126" height="88" fill="#fff" stroke="#2b6cb0" stroke-width="3"/>
+    <text x="523" y="220" font-size="19" font-weight="900" text-anchor="middle" fill="#1d4f91">YAOURTS</text>
+    <text x="523" y="242" font-size="14" text-anchor="middle" fill="#1d4f91">À conserver</text>
+    <text x="523" y="259" font-size="14" text-anchor="middle" fill="#1d4f91">entre 0 et +4 °C</text>
+    <text x="523" y="278" font-size="15" text-anchor="middle">❄️</text>` },
+  extincteur: { label:"Extincteur", hit:[612, 98, 82, 278], lbl:[652, 362], svg:`
+    <rect x="626" y="104" width="50" height="42" rx="5" fill="#fff" stroke="#d62828" stroke-width="4"/><text x="651" y="134" font-size="24" text-anchor="middle">🧯</text>
+    <rect x="646" y="158" width="10" height="12" fill="#555"/>
+    <rect x="642" y="170" width="20" height="18" rx="3" fill="#222"/><path d="M662 176h14v12" stroke="#222" stroke-width="5" fill="none"/>
+    <rect x="636" y="186" width="32" height="106" rx="12" fill="#d62828" stroke="#8b1414" stroke-width="3"/>
+    <rect x="641" y="222" width="22" height="34" fill="#fff"/>
+    <path d="M640 194q-18 42 0 84" stroke="#222" stroke-width="5" fill="none"/>` },
+  etagere2: { label:"Étagère 2", hit:[702, 46, 206, 330], lbl:[805, 362], svg:`
+    <rect x="708" y="52" width="10" height="286" fill="#6f747c"/><rect x="892" y="52" width="10" height="286" fill="#6f747c"/>
+    ${boites([726, 768, 810, 852], 74, 58, "#e07a5f", "#8c3b26")}
+    ${boites([726, 768, 810, 852], 162, 62, "#6f4e37", "#3b281b")}
+    ${boites([726, 768, 810, 852], 254, 62, "#f4f4f4", "#999")}
+    <rect x="708" y="132" width="194" height="9" fill="#8a9099"/><rect x="708" y="224" width="194" height="9" fill="#8a9099"/><rect x="708" y="316" width="194" height="9" fill="#8a9099"/>
+    ${etiqEtagere(735, 128, 140, "B12 · BISCUITS")}${etiqEtagere(745, 220, 120, "B14 · CAFÉ")}${etiqEtagere(740, 312, 130, "B16 · SUCRE")}` },
+  allee: { label:"Allée", hit:[212, 380, 396, 185], lbl:[410, 552], svg:`
+    <path d="M228 384V560M592 384V560" stroke="#ffcc29" stroke-width="9" stroke-dasharray="28 16"/>
+    <text x="410" y="470" font-size="32" font-weight="900" text-anchor="middle" fill="#8f897c">ALLÉE</text>
+    <path d="M385 500h50m-14-12 14 12-14 12" stroke="#8f897c" stroke-width="6" fill="none" stroke-linecap="round"/>` },
+  palette: { label:"Palette", hit:[638, 370, 224, 196], lbl:[750, 552], svg:`
+    <rect x="648" y="498" width="204" height="12" fill="#c49a5e"/><rect x="648" y="510" width="204" height="10" fill="#b08850"/>
+    <rect x="652" y="520" width="22" height="12" fill="#8a6a3a"/><rect x="739" y="520" width="22" height="12" fill="#8a6a3a"/><rect x="826" y="520" width="22" height="12" fill="#8a6a3a"/>
+    <rect x="656" y="434" width="92" height="64" fill="#c99a5b" stroke="#6b4a22" stroke-width="3"/><rect x="752" y="434" width="92" height="64" fill="#c99a5b" stroke="#6b4a22" stroke-width="3"/><rect x="704" y="378" width="92" height="56" fill="#d4a768" stroke="#6b4a22" stroke-width="3"/>
+    <text x="702" y="471" font-size="14" font-weight="800" text-anchor="middle" fill="#3b2510">BISCUITS</text><text x="798" y="471" font-size="14" font-weight="800" text-anchor="middle" fill="#3b2510">BISCUITS</text><text x="750" y="411" font-size="14" font-weight="800" text-anchor="middle" fill="#3b2510">CAFÉ</text>` },
+  poubelle: { label:"Poubelle", hit:[870, 366, 126, 200], lbl:[932, 552], svg:`
+    <path d="M888 432h86l-9 98h-68z" fill="#5f6b5f" stroke="#2f3a2f" stroke-width="3"/>
+    <path d="M900 452v62M916 452v62M932 452v62M948 452v62" stroke="#4b564b" stroke-width="3"/>
+    <path d="M886 430l66-50" stroke="#2f3a2f" stroke-width="10" stroke-linecap="round"/>
+    <path d="M896 432q8-24 26-8q12-22 28-4q10-16 22 2z" fill="#a3b18a" stroke="#556b2f" stroke-width="2"/>
+    <circle cx="914" cy="420" r="6" fill="#d9a441"/>
+    <g fill="#222"><circle cx="962" cy="402" r="3.5"/><circle cx="978" cy="388" r="3.5"/><circle cx="950" cy="384" r="3"/></g>
+    <path d="M955 410q4-8 9-1t9-1M970 396q4-8 9-1t9-1" stroke="#222" stroke-width="1.5" fill="none"/>` },
+};
+function sceneHtml(et, st, cor) {
+  const etiq = (x, y, t, fond, encre) => { const w = [...t].length * 9.5 + 28; return `<g><rect x="${x - w / 2}" y="${y - 15}" width="${w}" height="28" rx="14" fill="${fond}" stroke="#222" stroke-width="2"/><text x="${x}" y="${y + 5}" font-size="16" font-weight="800" text-anchor="middle" fill="${encre}">${esc(t)}</text></g>`; };
+  const g = et.elements.map(e => {
+    const D = DESSINS[e.id]; if (!D) return "";
+    const on = st.marques.includes(e.id), [x, y, w, h] = D.hit;
+    let cadre = "", lbl = etiq(D.lbl[0], D.lbl[1], D.label, "#fff", "#111");
+    if (cor) {
+      const trouve = e.anomalie && on, rate = e.anomalie && !on, piege = !e.anomalie && on;
+      if (trouve || rate || piege) {
+        const col = trouve ? "#17692e" : "#b3261e";
+        cadre = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${col}" stroke-width="6" ${rate ? 'stroke-dasharray="16 9"' : ""}/>`;
+        lbl = etiq(D.lbl[0], D.lbl[1], (trouve ? "✅ " : "❌ ") + D.label, col, "#fff");
+      }
+    } else if (on) {
+      cadre = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="rgba(255,204,41,.22)" stroke="#b3261e" stroke-width="6" stroke-dasharray="16 9"/>`;
+      lbl = etiq(D.lbl[0], D.lbl[1], "🚩 " + D.label, "#b3261e", "#fff");
+    }
+    return `<g class="hs${on ? " on" : ""}" ${cor ? "" : `data-act="hs:${e.id}" tabindex="0" role="button" aria-pressed="${on}"`} aria-label="${esc(D.label)}">${D.svg}<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>${cadre}${lbl}</g>`;
+  }).join("");
+  const leg = cor ? `<p class="cpt">Sur l'image : ✅ erreur trouvée · ❌ cadre en pointillés = erreur oubliée · ❌ cadre plein = élément correct signalé à tort.</p>` : "";
+  return `<div class="scene"><svg viewBox="0 0 1000 570" role="group" aria-label="Vue de la réserve">${SCENE_FOND}${g}</svg></div>${leg}`;
+}
+
+/* ----- Ordre ----- */
+function rangsParPosition(et) { return et.items.map(i => i.rang).sort((a, b) => a - b); }
+function positionsDe(et, r) {
+  const p = rangsParPosition(et).map((x, i) => x === r ? i + 1 : null).filter(Boolean);
+  return p.length === 1 ? String(p[0]) : p.slice(0, -1).join(", ") + " ou " + p[p.length - 1];
+}
+function ordreCorrect(et, ordre) { const pr = rangsParPosition(et); return ordre.every((id, i) => et.items.find(x => x.id === id).rang === pr[i]); }
+
+/* ----- Facing ----- */
+function carteFacing(c, st, cor) {
+  const s = st.sel === c.id;
+  let corr = "", cls = "";
+  if (cor) { const ok = st.pos[c.id] === c.attendu; cls = ok ? " m-ok" : " m-ko"; corr = `<span class="note-c ${ok ? "ok" : "ko"}">${ok ? "✅ Juste" : "❌ Il fallait : " + LIB_FACING[c.attendu]}</span>`; }
+  if (c.fruit) {
+    const inner = `${svgFruit(c.fruit, c.defaut)}<span class="n">${esc(c.nom)}</span><span class="e">${esc(c.etatTexte)}</span>${corr}`;
+    return cor ? `<div class="fruit${cls}">${inner}</div>` : `<button type="button" class="fruit${s ? " sel" : ""}" data-item="${esc(c.id)}" draggable="true" aria-pressed="${s}">${inner}</button>`;
+  }
+  const inner = `<span class="n"><span class="em" aria-hidden="true">${c.emoji}</span>${esc(c.nom)}</span><span class="d">${esc(c.date)}</span>${corr}`;
+  return cor ? `<div class="fc${cls}">${inner}</div>` : `<button type="button" class="fc${s ? " sel" : ""}" data-item="${esc(c.id)}" draggable="true" aria-pressed="${s}">${inner}</button>`;
+}
+
+/* ----- Bon ----- */
+function critBon(l, st) { const s = st.statut[l.id]; if (s !== l.attendu) return false; return s === "partiel" ? Number(st.manque[l.id]) === l.manque : true; }
+function texteStatut(l) { return l.attendu === "partiel" ? `partiel – manque ${l.manque}` : l.attendu === "rupture" ? "rupture" : "prélevé"; }
+
+const TYPES = {
+  zone: typePlan("reserve"),
+  rayon: typePlan("surface"),
+
+  classement: {
+    init: et => initPlacement(et.items),
+    item: itemPlacement, dest: destPlacement,
+    complet: (et, st) => et.items.every(i => st.place[i.id]) ? true : "Place tous les produits dans une case.",
+    rendu: (et, st, cor) => {
+      const nomCat = id => (et.categories.find(c => c.id === id) || {}).nom || id;
+      return (cor ? "" : banqueHtml(et.items, st)) + `<div class="cats">${et.categories.map(c => {
+        const cont = et.items.filter(i => st.place[i.id] === c.id).map(i => cor
+          ? chipHtml(i, st, true, { mini: true, ok: i.cat === c.id, note: i.cat === c.id ? "✅ Juste" : "❌ Il fallait : " + nomCat(i.cat) })
+          : chipHtml(i, st, false, { mini: true })).join("");
+        return `<div class="cat${c.couleur === "neutre" ? " neutre" : ""}" ${dst(cor, c.id, c.nom)}><div class="ch c-${c.couleur}">${esc(c.nom)}</div><div class="contenu">${cont}</div></div>`;
+      }).join("")}</div>`;
+    },
+    evaluer: (et, st) => et.items.map(i => ({ ok: st.place[i.id] === i.cat, texte: `${i.nom} → ${(et.categories.find(c => c.id === i.cat) || {}).nom}` })),
+  },
+
+  lot: {
+    init: et => ({ sel: null, dest: {}, ordre: melanger(et.lots.map(l => l.id)) }),
+    item: (et, st, id) => { st.sel = st.sel === id ? null : id; },
+    dest: (et, st, d) => {
+      if (!st.sel) return;
+      if (d === "prelever") Object.keys(st.dest).forEach(k => { if (st.dest[k] === "prelever") delete st.dest[k]; });
+      if (d === "reserve") delete st.dest[st.sel]; else st.dest[st.sel] = d;
+      st.sel = null;
+    },
+    complet: (et, st) => Object.values(st.dest).includes("prelever") ? true : "Choisis le lot à prélever.",
+    rendu: (et, st, cor) => {
+      const att = lotAttendu(et);
+      const cartes = st.ordre.map(id => etiquetteHtml(et, et.lots.find(l => l.id === id), st, cor, att)).join("");
+      const dests = cor ? "" : `<div class="dests-lot">
+          <div class="dl d-prelever" ${dst(false, "prelever", "Prélever")}><span class="ic" aria-hidden="true">🛒</span>Prélever<small>sur le chariot</small></div>
+          <div class="dl d-demarque" ${dst(false, "demarque", "Zone Démarque")}><span class="ic" aria-hidden="true">🗑️</span>Zone Démarque<small>mis de côté, pas vendu</small></div>
+          <div class="dl d-reserve" ${dst(false, "reserve", "Laisser en réserve")}><span class="ic" aria-hidden="true">↩️</span>Laisser en réserve<small>on n'y touche pas</small></div></div>`;
+      return `<div class="lots">${cartes}</div>${dests}`;
+    },
+    evaluer: (et, st) => {
+      const att = lotAttendu(et), L = id => et.lots.find(l => l.id === id), crit = [];
+      crit.push({ ok: st.dest[att.prelever] === "prelever", texte: `Lot à prélever : ${descLot(L(att.prelever), et)}` });
+      att.demarque.forEach(id => { const l = L(id), a = analyseLot(l); crit.push({ ok: st.dest[id] === "demarque", texte: `À mettre en démarque : ${descLot(l, et)}${l.etat !== "ok" && et.lots.some(x => x !== l && x.numero === l.numero) ? "" : " – " + a.raison}`, regle: a.regle }); });
+      const jetes = et.lots.filter(l => !att.demarque.includes(l.id) && st.dest[l.id] === "demarque");
+      crit.push({ ok: !jetes.length, texte: jetes.length ? `Produit vendable jeté en démarque : ${jetes.map(l => descLot(l, et)).join(" ; ")}` : "Aucun produit vendable jeté en démarque" });
+      return crit;
+    },
+  },
+
+  quantite: {
+    init: () => ({ val: {} }),
+    act: (et, st, a) => { const [op, id] = a.split(":"); let n = parseInt(st.val[id] || "0", 10) || 0; n = op === "plus" ? Math.min(9999, n + 1) : Math.max(0, n - 1); st.val[id] = String(n); },
+    complet: (et, st) => et.lignes.every(l => /^\d+$/.test(st.val[l.id] || "")) ? true : "Écris une réponse dans chaque case.",
+    rendu: (et, st, cor) => {
+      const v = et.visuel;
+      const vis = v ? `<div class="capbloc"><div><p class="rf-titre">${v.emoji} ${esc(v.nom)} – vue de face</p>
+          <div class="cap" style="grid-template-columns:repeat(${v.colonnes},minmax(0,1fr))" role="img" aria-label="${v.reste} ${esc(v.unite)} en rayon, ${v.capacite} places">${Array.from({ length: v.capacite }, (_, i) => i < v.reste ? `<span>${v.emoji}</span>` : `<span class="vide"></span>`).join("")}</div></div>
+          <p class="leg muted">Chaque case est une place du rayon. Les cases grises sont vides.</p></div>` : "";
+      return vis + `<div class="qgrille">${et.lignes.map(l => {
+        const val = st.val[l.id] ?? "", ok = cor && Number(val) === l.attendu;
+        return `<div class="carte qlig${cor ? (ok ? " m-ok" : " m-ko") : ""}">
+          <div class="qn"><span class="em" aria-hidden="true">${l.emoji}</span>${esc(l.nom)}</div>
+          <dl>${l.infos.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+          <label for="q-${esc(l.id)}">${esc(l.question)}</label>
+          <div class="stp">${cor ? "" : `<button type="button" data-act="moins:${esc(l.id)}" aria-label="Enlever 1">−</button>`}<input id="q-${esc(l.id)}" data-q="${esc(l.id)}" inputmode="numeric" autocomplete="off" value="${esc(val)}" ${cor ? "disabled" : ""}>${cor ? "" : `<button type="button" data-act="plus:${esc(l.id)}" aria-label="Ajouter 1">+</button>`}<span class="u">${esc(l.unite)}</span></div>
+          ${cor ? `<span class="note-c ${ok ? "ok" : "ko"}">${ok ? "✅ Juste" : `❌ Bonne réponse : ${l.attendu} ${esc(l.unite)}`}</span>` : ""}</div>`;
+      }).join("")}</div>`;
+    },
+    evaluer: (et, st) => et.lignes.map(l => ({ ok: Number(st.val[l.id]) === l.attendu, texte: `${l.nom} : ${l.attendu} ${l.unite}`, regle: l.regle })),
+  },
+
+  bon: {
+    init: () => ({ statut: {}, manque: {} }),
+    act: (et, st, a) => {
+      const p = a.split(":");
+      if (p[0] === "statut") st.statut[p[1]] = p[2];
+      else { let n = parseInt(st.manque[p[1]] || "0", 10) || 0; n = p[0] === "mplus" ? n + 1 : Math.max(0, n - 1); st.manque[p[1]] = String(n); }
+    },
+    complet: (et, st) => {
+      for (const l of et.lignes) {
+        if (!st.statut[l.id]) return "Choisis un statut pour chaque ligne.";
+        if (st.statut[l.id] === "partiel" && !/^\d+$/.test(st.manque[l.id] || "")) return "Indique la quantité manquante.";
+      }
+      return true;
+    },
+    rendu: (et, st, cor) => `<div class="carte">${et.lignes.map(l => {
+      const s = st.statut[l.id], ok = cor && critBon(l, st);
+      return `<div class="blig${cor ? (ok ? " m-ok" : " m-ko") : ""}" ${cor ? 'style="padding-inline:10px;border-radius:10px;margin-bottom:6px;border:2px solid"' : ""}>
+        <div><div class="qn">${l.emoji} ${esc(l.nom)}</div><div class="inf">Demandé : <b>${esc(l.demande)}</b><br>Trouvé en réserve : <b>${esc(l.trouve)}</b></div></div>
+        <div><div class="statuts" role="group" aria-label="Statut : ${esc(l.nom)}">${STATUTS.map(x => `<button type="button" class="${s === x.id ? "on" : ""}" ${cor ? "disabled" : `data-act="statut:${esc(l.id)}:${x.id}"`} aria-pressed="${s === x.id}">${x.nom}</button>`).join("")}</div>
+        ${s === "partiel" ? `<div class="manque"><label for="m-${esc(l.id)}">Quantité manquante :</label><span class="stp">${cor ? "" : `<button type="button" data-act="mmoins:${esc(l.id)}" aria-label="Enlever 1">−</button>`}<input id="m-${esc(l.id)}" data-m="${esc(l.id)}" inputmode="numeric" autocomplete="off" value="${esc(st.manque[l.id] ?? "")}" ${cor ? "disabled" : ""}>${cor ? "" : `<button type="button" data-act="mplus:${esc(l.id)}" aria-label="Ajouter 1">+</button>`}</span></div>` : ""}
+        ${cor ? `<span class="note-c ${ok ? "ok" : "ko"}">${ok ? "✅ Juste" : "❌ Bonne réponse : " + texteStatut(l)}</span>` : ""}</div></div>`;
+    }).join("")}</div>`,
+    evaluer: (et, st) => et.lignes.map(l => ({ ok: critBon(l, st), texte: `${l.nom} : ${texteStatut(l)}` })),
+  },
+
+  chariot: {
+    init: et => initPlacement(et.produits),
+    item: itemPlacement, dest: destPlacement,
+    complet: (et, st) => et.produits.every(p => st.place[p.id]) ? true : (st.seul ? "Touche l'endroit du chariot où le poser." : "Place tous les produits sur le chariot."),
+    rendu: (et, st, cor) => {
+      const cont = lieu => et.produits.filter(p => st.place[p.id] === lieu).map(p => cor
+        ? chipHtml(p, st, true, { mini: true, ok: p.accepte.includes(lieu), note: p.accepte.includes(lieu) ? "✅ Juste" : "❌ Il fallait : " + p.accepte.map(a => LIB_CHARIOT[a]).join(" ou ") })
+        : chipHtml(p, st, false, { mini: true })).join("");
+      const banque = cor ? "" : st.seul
+        ? `<div class="banque"><span class="lbl">Produit :</span>${chipHtml(et.produits[0], st, false)}</div>`
+        : banqueHtml(et.produits, st, "À charger :");
+      return `${banque}<div class="chariot"><div><div class="cadre">${NIVEAUX_CHARIOT.map(n => `<div class="niv-ch" ${dst(cor, n.id, n.nom)}><span class="nl">${n.nom}</span><div class="contenu">${cont(n.id)}</div></div>`).join("")}</div>
+        <div class="roues" aria-hidden="true"><span class="roue"></span><span class="roue"></span></div></div>
+        <div><div class="bac-ch" ${dst(cor, "bac", "Bac séparé")}><span class="nl">📥 Bac séparé</span><div class="contenu">${cont("bac")}</div></div><div class="roues" aria-hidden="true" style="visibility:hidden"><span class="roue"></span></div></div></div>`;
+    },
+    evaluer: (et, st) => et.produits.map(p => ({ ok: p.accepte.includes(st.place[p.id]), texte: `${p.nom} : ${p.accepte.map(a => LIB_CHARIOT[a]).join(" ou ")}` })),
+  },
+
+  facing: {
+    init: et => ({ sel: null, pos: Object.fromEntries(et.cartes.map(c => [c.id, c.depart])), ordre: melanger(et.cartes.map(c => c.id)) }),
+    item: (et, st, id) => { st.sel = st.sel === id ? null : id; },
+    dest: (et, st, d) => { if (!st.sel) return; st.pos[st.sel] = d; st.sel = null; },
+    complet: (et, st) => et.cartes.some(c => st.pos[c.id] === "chariot") ? "Range tout ce qui est sur le chariot." : true,
+    rendu: (et, st, cor) => {
+      const zc = z => st.ordre.filter(id => st.pos[id] === z).map(id => carteFacing(et.cartes.find(c => c.id === id), st, cor)).join("");
+      const retirer = `<div class="fz retirer" ${dst(cor, "retirer", "Retirer du rayon")}><span class="nl">${ZONES_FACING.retirer}</span><div class="contenu">${zc("retirer")}</div></div>`;
+      if (et.zones.includes("bac"))
+        return `<div class="bac-fl" ${dst(cor, "bac", "Dans le bac")}><span class="nl">🧺 ${esc(et.rayon)} – en rayon</span><div class="contenu">${zc("bac")}</div></div><div class="fside" style="grid-template-columns:1fr">${retirer}</div>`;
+      const chariot = et.cartes.some(c => c.depart === "chariot") ? `<div class="fz" ${dst(cor, "chariot", "Chariot")}><span class="nl">${ZONES_FACING.chariot}</span><div class="contenu">${zc("chariot")}</div></div>` : "";
+      return `<p class="rf-titre">🗄️ ${esc(et.rayon)} – vue de face</p>
+        <div class="rayon-face">
+          <div class="etage fond" ${dst(cor, "derriere", "Derrière, au fond du rayon")}><span class="nl">${ZONES_FACING.derriere}</span><div class="contenu">${zc("derriere")}</div></div>
+          <div class="etage" ${dst(cor, "devant", "Devant, côté client")}><span class="nl">${ZONES_FACING.devant}</span><div class="contenu">${zc("devant")}</div></div>
+        </div>
+        <div class="client"><span aria-hidden="true">🧍</span> Le client est ici, face au rayon</div>
+        <div class="fside">${chariot}${retirer}</div>`;
+    },
+    evaluer: (et, st) => et.cartes.map(c => {
+      const ok = st.pos[c.id] === c.attendu;
+      if (c.fruit) {
+        const sain = c.attendu === "bac";
+        return { ok, texte: `${c.nom} (${c.etatTexte}) : ${sain ? "à laisser dans le bac" : "à retirer du rayon"}`, groupe: sain ? "sains" : null, groupeTexte: `${c.fruit === "pomme" ? "pommes" : "tomates"} en bon état laissées dans le bac`, regle: c.regle };
+      }
+      return { ok, texte: `${c.nom} (${c.date}) : ${LIB_FACING[c.attendu]}`, regle: c.regle };
+    }),
+  },
+
+  ordre: {
+    init: et => {
+      const ids = et.items.map(i => i.id); let o = melanger(ids), essais = 0;
+      while (ids.length > 1 && ordreCorrect(et, o) && essais++ < 50) o = melanger(ids);
+      return { sel: null, slots: Array(ids.length).fill(null), ordre: o };
+    },
+    item: (et, st, id) => { st.sel = st.sel === id ? null : id; },
+    dest: (et, st, d) => {
+      if (!st.sel) return;
+      const from = st.slots.indexOf(st.sel);
+      if (d === "__banque") { if (from >= 0) st.slots[from] = null; st.sel = null; return; }
+      const i = Number(d.split(":")[1]), occ = st.slots[i];
+      if (from >= 0) st.slots[from] = occ;
+      st.slots[i] = st.sel; st.sel = null;
+    },
+    complet: (et, st) => st.slots.every(Boolean) ? true : "Place toutes les étiquettes dans les cases.",
+    rendu: (et, st, cor) => {
+      const pr = rangsParPosition(et), it = id => et.items.find(x => x.id === id);
+      const btn = id => `<button type="button" class="it${st.sel === id ? " sel" : ""}" data-item="${esc(id)}" draggable="true" aria-pressed="${st.sel === id}">${esc(it(id).texte)}${st.sel === id ? ` <span class="tag-sel" aria-hidden="true">✋</span>` : ""}</button>`;
+      const slots = st.slots.map((id, i) => {
+        let contenu = `<span class="vide">Place une étiquette ici</span>`, cls = "";
+        if (id) {
+          if (cor) { const ok = it(id).rang === pr[i]; cls = ok ? " m-ok" : " m-ko"; contenu = `<span>${esc(it(id).texte)}<span class="note-c ${ok ? "ok" : "ko"}">${ok ? "✅ Juste" : "❌ Cette étiquette va en position " + positionsDe(et, it(id).rang)}</span></span>`; }
+          else contenu = btn(id);
+        }
+        return `<div class="slot${cls}" ${dst(cor, "slot:" + i, "Position " + (i + 1))}><span class="num">${i + 1}</span>${contenu}</div>`;
+      }).join("");
+      const reste = st.ordre.filter(id => !st.slots.includes(id));
+      const banque = cor ? "" : `<div class="banque-v" data-dest="__banque"><span class="lbl">Étiquettes à placer :</span>${reste.map(btn).join("") || `<span class="muted">✔️ Tout est placé. Tu peux encore échanger deux étiquettes.</span>`}</div>`;
+      return `<div class="ordre"><div class="slots">${slots}</div>${banque}</div>`;
+    },
+    evaluer: (et, st) => { const pr = rangsParPosition(et); return et.items.map(i => ({ ok: i.rang === pr[st.slots.indexOf(i.id)], texte: `${i.texte} : position ${positionsDe(et, i.rang)}` })); },
+  },
+
+  qcm: {
+    init: et => ({ ordre: melanger(et.choix.map((_, i) => i)), coche: [] }),
+    act: (et, st, a) => {
+      const i = Number(a.split(":")[1]);
+      if (et.multiple) st.coche = st.coche.includes(i) ? st.coche.filter(x => x !== i) : [...st.coche, i];
+      else st.coche = [i];
+    },
+    complet: (et, st) => st.coche.length ? true : (et.multiple ? "Coche au moins une réponse." : "Choisis une réponse."),
+    rendu: (et, st, cor) => `<div class="opts" role="${et.multiple ? "group" : "radiogroup"}" aria-labelledby="consigne">${st.ordre.map(i => {
+      const c = et.choix[i], on = st.coche.includes(i);
+      let cls = "", note = "", nok = true;
+      if (cor) {
+        if (c.ok && on) { cls = " m-ok"; note = "✅ Bonne réponse"; }
+        else if (c.ok && !on) { if (et.multiple) { cls = " m-ko"; note = "❌ Oubliée : c'était une bonne réponse"; nok = false; } else { cls = " m-ok"; note = "✅ C'était la bonne réponse"; } }
+        else if (on) { cls = " m-ko"; note = "❌ Mauvaise réponse"; nok = false; }
+      }
+      return `<button type="button" class="opt${et.multiple ? " multi" : ""}${on ? " on" : ""}${cls}" ${cor ? "disabled" : `data-act="opt:${i}"`} role="${et.multiple ? "checkbox" : "radio"}" aria-checked="${on}"><span class="box" aria-hidden="true"></span><span>${esc(c.texte)}${note ? `<span class="note-c ${nok ? "ok" : "ko"}">${note}</span>` : ""}</span></button>`;
+    }).join("")}</div>`,
+    evaluer: (et, st) => et.multiple
+      ? st.ordre.map(i => { const c = et.choix[i], on = st.coche.includes(i); return c.ok ? { ok: on, texte: `À cocher : ${c.texte}` } : { ok: !on, texte: `Ne pas cocher : ${c.texte}`, groupe: "faux", groupeTexte: "mauvaise(s) réponse(s) laissée(s) de côté : bien vu !" }; })
+      : [{ ok: !!(et.choix[st.coche[0]] || {}).ok, texte: `Bonne réponse : ${et.choix.find(c => c.ok).texte}` }],
+  },
+
+  chasse: {
+    init: () => ({ marques: [] }),
+    act: (et, st, a) => { const id = a.split(":")[1]; st.marques = st.marques.includes(id) ? st.marques.filter(x => x !== id) : [...st.marques, id]; },
+    complet: () => true,
+    rendu: (et, st, cor) => sceneHtml(et, st, cor) + (cor ? "" : `<p class="cpt">🚩 Erreurs signalées : ${st.marques.length} sur ${et.elements.filter(e => e.anomalie).length}</p>`),
+    evaluer: (et, st) => et.elements.map(e => e.anomalie
+      ? { ok: st.marques.includes(e.id), texte: `Erreur à repérer : ${e.nom}`, detail: e.explication }
+      : { ok: !st.marques.includes(e.id), texte: `Élément correct signalé à tort : ${e.nom}`, detail: e.explication, groupe: "pieges", groupeTexte: "éléments corrects non signalés : bien vu !" }),
+  },
+};
+
+/* ---------- Événements du jeu (clic, clavier, saisie, glisser-déposer) ---------- */
+function brancherJeu() {
+  const jeu = $("#jeu");
+  jeu.addEventListener("click", e => {
+    const b = e.target.closest("[data-btn]");
+    if (b) {
+      const a = b.dataset.btn;
+      if (a === "go") { J.phase = "etape"; sauver(); afficher(); window.scrollTo(0, 0); }
+      else if (a === "observer") observer();
+      else if (a === "valider") valider();
+      else if (a === "continuer") continuer();
+      else if (a === "suivant") suivant();
+      return;
+    }
+    if (!U || U.corrige || J.phase !== "etape") return;
+    const z = $("#zet"); if (!z) return;
+    const T = TYPES[U.et.type];
+    const act = e.target.closest("[data-act]");
+    if (act && z.contains(act)) { T.act(U.et, U.st, act.dataset.act); rafraichir(); return; }
+    const it = e.target.closest("[data-item]");
+    const d = e.target.closest("[data-dest]");
+    // Un produit est déjà en main et on touche un produit rangé dans une case : on dépose dans cette case.
+    const deposer = it && d && d.contains(it) && U.st.sel && it.dataset.item !== U.st.sel && d.dataset.dest !== "__banque";
+    if (it && z.contains(it) && !deposer) { T.item(U.et, U.st, it.dataset.item); rafraichir(); return; }
+    if (d && z.contains(d)) {
+      if (!U.st.sel) { if (d.dataset.dest !== "__banque") flash("Touche d'abord un produit ou une étiquette."); return; }
+      T.dest(U.et, U.st, d.dataset.dest); rafraichir();
+    }
+  });
+  jeu.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[role=button]:not(button)")) {
+      e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  });
+  jeu.addEventListener("input", e => {
+    const t = e.target; if (!U || U.corrige || !t.dataset) return;
+    const q = t.dataset.q, m = t.dataset.m; if (q === undefined && m === undefined) return;
+    const v = t.value.replace(/\D/g, "").slice(0, 4); if (v !== t.value) t.value = v;
+    if (q !== undefined) U.st.val[q] = v; else U.st.manque[m] = v;
+    majActions();
+  });
+  jeu.addEventListener("dragstart", e => {
+    const it = e.target.closest && e.target.closest("[data-item]");
+    if (!it || !U || U.corrige) return;
+    U.st.sel = it.dataset.item; $("#zet").classList.add("choix-actif");
+    try { e.dataTransfer.setData("text/plain", it.dataset.item); e.dataTransfer.effectAllowed = "move"; } catch (_) {}
+  });
+  jeu.addEventListener("dragover", e => {
+    const d = e.target.closest && e.target.closest("[data-dest]");
+    if (d && U && !U.corrige && U.st.sel) { e.preventDefault(); d.classList.add("survol"); }
+  });
+  jeu.addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("[data-dest]"); if (d) d.classList.remove("survol"); });
+  jeu.addEventListener("drop", e => {
+    const d = e.target.closest && e.target.closest("[data-dest]");
+    if (!d || !U || U.corrige || !U.st.sel) return;
+    e.preventDefault(); TYPES[U.et.type].dest(U.et, U.st, d.dataset.dest); rafraichir();
+  });
+  jeu.addEventListener("dragend", () => { if (U && !U.corrige && J && J.phase === "etape") rafraichir(); });
+}
+
+/* =====================================================================
+   FIN DE PARTIE
+   ===================================================================== */
+let DERNIER = null;
+function construireResultat() {
+  const note = J.res.reduce((a, r) => a + (r.points || 0), 0);
+  const comp = {};
+  Object.keys(COMPETENCES).forEach(k => {
+    const v = SCENARIOS.map((s, i) => s.competences.includes(k) ? (J.res[i].points || 0) : null).filter(x => x !== null);
+    comp[k] = v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) : null;
+  });
+  return {
+    id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    prenom: J.prenom, classe: J.classe, date: new Date().toISOString(), duree: J.ecoule,
+    note, appreciation: appreciation(note), indices: J.res.reduce((a, r) => a + r.indices, 0),
+    scen: J.res.map(r => ({ p: r.points || 0, e: r.erreurs, i: r.indices })), comp, carnet: J.carnet.slice(),
+  };
+}
+function terminer() {
+  figerChrono(); clearInterval(minuteur);
+  const res = construireResultat();
+  const L = Stock.lire(CLE_RESULTATS, []); L.push(res); Stock.ecrire(CLE_RESULTATS, L);
+  const P = Stock.lire(CLE_PARTIES, {}); delete P[J.cle]; Stock.ecrire(CLE_PARTIES, P);
+  DERNIER = res; J = null; U = null;
+  rendreFin(res); montrer("ecran-fin");
+}
+function tableScenarios(r) {
+  return `<table class="tab"><thead><tr><th>Scénario</th><th class="n">Points</th><th class="n">Erreurs</th><th class="n">Indices</th></tr></thead>
+    <tbody>${SCENARIOS.map((s, i) => `<tr><td>${i + 1}. ${esc(s.titre)}</td><td class="n">${fmtNb(r.scen[i].p)}</td><td class="n">${r.scen[i].e}</td><td class="n">${r.scen[i].i}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${fmtNb(r.note)}/${N}</td><td class="n">${r.scen.reduce((a, s) => a + s.e, 0)}</td><td class="n">${r.indices}</td></tr></tfoot></table>`;
+}
+function compHtml(r) {
+  return `<div class="comp">${Object.keys(COMPETENCES).map(k => r.comp[k] === null ? "" : `<div><div class="l"><span>${k} – ${esc(COMPETENCES[k])}</span><span>${r.comp[k]} %</span></div><div class="bar" role="img" aria-label="${r.comp[k]} %"><i style="width:${r.comp[k]}%"></i></div></div>`).join("")}</div>`;
+}
+function rendreFin(r) {
+  $("#fin").innerHTML = `
+    <h1>🏁 Mission terminée, ${esc(r.prenom)} !</h1>
+    <p class="print-only">Mission réassort – CAP EPC · ${esc(NOM_MAGASIN)}</p>
+    <div class="fin-tete">
+      <div class="fiche"><span><b>Prénom :</b> ${esc(r.prenom)}</span><span><b>Classe :</b> ${esc(r.classe)}</span><span><b>Date :</b> ${fmtDate(r.date)}</span><span><b>Durée :</b> ${fmtDuree(r.duree)}</span><span><b>Indices utilisés :</b> ${r.indices}</span></div>
+      <div class="note-g"><div class="v">${fmtNb(r.note)}/${N}</div><div class="a">${esc(r.appreciation)}</div></div>
+    </div>
+    <div class="fin-grille">
+      <section><h2>Détail par scénario</h2><div class="scroll">${tableScenarios(r)}</div></section>
+      <section><h2>Compétences</h2>${compHtml(r)}<div class="no-print"><h2 style="margin-top:16px">📒 Carnet de règles</h2>${carnetHtml(r.carnet)}</div></section>
+    </div>
+    <section class="print-only carnet-p"><h2>Carnet de règles</h2><ol>${r.carnet.map(id => `<li><b>${esc(REGLES[id].nom)} :</b> ${esc(REGLES[id].texte)}</li>`).join("")}</ol></section>
+    <div class="boutons-fin no-print">
+      <button class="btn sombre" type="button" data-fin="imprimer">🖨️ Imprimer / Enregistrer en PDF</button>
+      <button class="btn prim" type="button" data-fin="nouvelle">🔄 Nouvelle partie</button>
+      <span class="muted" style="font-size:15px">Si la fenêtre d'impression ne s'ouvre pas, demande à ton professeur.</span>
+    </div>`;
+}
+function retourAccueil() { montrer("ecran-accueil"); $("#in-prenom").value = ""; $("#err-prenom").textContent = ""; }
+
+/* =====================================================================
+   ESPACE ENSEIGNANT
+   ===================================================================== */
+function ouvrirCodeProf() {
+  const essayer = () => {
+    if ($("#code-prof").value.trim() === CODE_PROF) { fermerModale(); afficherProf(); return false; }
+    $("#code-err").textContent = "❌ Code incorrect."; $("#code-prof").select(); return false;
+  };
+  ouvrirModale({
+    titre: "🔐 Espace enseignant",
+    html: `<label for="code-prof" style="font-weight:800;display:block;margin-bottom:6px">Code enseignant</label><input id="code-prof" class="code-in" type="password" autocomplete="off"><p class="ko-t" id="code-err" role="alert"></p>`,
+    boutons: [{ label: "Annuler" }, { label: "Entrer", cls: "prim", action: essayer }],
+    auOuvert: c => c.querySelector("#code-prof").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); essayer(); } }),
+  });
+}
+function afficherProf() { PROF = { classe: "", tri: "date", sens: -1 }; rendreProf(); montrer("ecran-prof"); }
+const COLS_PROF = [["prenom", "Prénom"], ["classe", "Classe"], ["date", "Date"], ["note", "Note"], ["duree", "Durée"], ["indices", "Indices"]];
+function resultatsFiltres() {
+  const L = Stock.lire(CLE_RESULTATS, []);
+  const F = L.filter(r => !PROF.classe || r.classe === PROF.classe);
+  const k = PROF.tri;
+  F.sort((a, b) => { const A = a[k], B = b[k]; return (typeof A === "number" ? A - B : String(A).localeCompare(String(B), "fr")) * PROF.sens; });
+  return { L, F };
+}
+function rendreProf() {
+  const { L, F } = resultatsFiltres();
+  const classes = [...new Set([...CLASSES, ...L.map(r => r.classe)])];
+  const enCours = Object.keys(Stock.lire(CLE_PARTIES, {})).length;
+  $("#prof").innerHTML = `
+    <h1>👩‍🏫 Espace enseignant</h1>
+    <p class="muted">Résultats enregistrés sur cet appareil : ${L.length}. Parties non terminées : ${enCours}.</p>
+    <div class="prof-outils">
+      <label for="f-classe"><b>Classe :</b></label>
+      <select id="f-classe"><option value="">Toutes les classes</option>${classes.map(c => `<option ${c === PROF.classe ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <button class="btn petit" type="button" data-prof="csv" ${L.length ? "" : "disabled"}>⬇️ Exporter en CSV</button>
+      <button class="btn petit danger" type="button" data-prof="effacer" ${L.length ? "" : "disabled"}>🗑️ Effacer tous les résultats</button>
+      <button class="btn petit sombre" type="button" data-prof="retour">⬅️ Retour à l'accueil</button>
+    </div>
+    <div class="scroll"><table class="tab prof"><thead><tr>${COLS_PROF.map(([k, t]) => `<th class="${["note", "duree", "indices"].includes(k) ? "n" : ""}" aria-sort="${PROF.tri === k ? (PROF.sens > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-tri="${k}">${t} ${PROF.tri === k ? (PROF.sens > 0 ? "▲" : "▼") : "↕"}</button></th>`).join("")}</tr></thead>
+      <tbody>${F.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"><td>${esc(r.prenom)}</td><td>${esc(r.classe)}</td><td>${fmtDate(r.date)} ${fmtHeure(r.date)}</td><td class="n"><b>${fmtNb(r.note)}</b>/${N}</td><td class="n">${fmtDuree(r.duree)}</td><td class="n">${r.indices}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Aucun résultat pour le moment.</td></tr>`}</tbody></table></div>
+    ${F.length ? `<p class="muted">Touche une ligne pour voir le détail par scénario.</p>` : ""}`;
+}
+function detailResultat(id) {
+  const r = Stock.lire(CLE_RESULTATS, []).find(x => x.id === id); if (!r) return;
+  ouvrirModale({
+    titre: `${r.prenom} – ${r.classe}`, large: true,
+    html: `<div class="fiche" style="margin-bottom:10px"><span><b>Date :</b> ${fmtDate(r.date)} ${fmtHeure(r.date)}</span><span><b>Durée :</b> ${fmtDuree(r.duree)}</span><span><b>Note :</b> ${fmtNb(r.note)}/${N} – ${esc(r.appreciation)}</span></div>
+      <div class="fin-grille" style="margin-top:0"><div class="scroll">${tableScenarios(r)}</div><div><h3>Compétences</h3>${compHtml(r)}</div></div>`,
+    boutons: [{ label: "Fermer", cls: "sombre" }],
+  });
+}
+function csvResultats(L) {
+  const q = v => { const s = String(v ?? ""); return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const ent = ["Prénom", "Classe", "Date", "Heure", `Note /${N}`, "Appréciation", "Durée (min)", "Indices",
+    ...Object.keys(COMPETENCES).map(k => `${k} ${COMPETENCES[k]} (%)`),
+    ...SCENARIOS.map((s, i) => `S${i + 1} ${s.titre} (points)`), ...SCENARIOS.map((s, i) => `S${i + 1} erreurs`)];
+  const lignes = L.map(r => [r.prenom, r.classe, fmtDate(r.date), fmtHeure(r.date), fmtNb(r.note), r.appreciation, fmtNb(Math.round(r.duree / 6000) / 10), r.indices,
+    ...Object.keys(COMPETENCES).map(k => r.comp[k] ?? ""), ...r.scen.map(s => fmtNb(s.p)), ...r.scen.map(s => s.e)]);
+  return [ent, ...lignes].map(l => l.map(q).join(";")).join("\r\n");
+}
+let DL = null;   // capacité « downloads » quand l'application est ouverte comme artefact claude.ai
+async function telecharger(nom, texte) {
+  if (DL) {
+    try { await DL.save({ filename: nom, data: "\uFEFF" + texte }); return "ok"; }
+    catch (e) { return e && e.code === "declined" ? "refus" : "echec"; }
+  }
+  try {
+    const u = URL.createObjectURL(new Blob(["﻿" + texte], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 5000); return "lien";
+  } catch (e) { return "echec"; }
+}
+async function copier(texte, ta) {
+  try { await navigator.clipboard.writeText(texte); return true; }
+  catch (e) { try { ta.focus(); ta.select(); return document.execCommand("copy"); } catch (e2) { return false; } }
+}
+function exporterCSV() {
+  const { F } = resultatsFiltres(), csv = csvResultats(F);
+  const d = new Date(), nom = `resultats_reassort_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`;
+  ouvrirModale({
+    titre: "⬇️ Exporter les résultats", large: true,
+    html: `<p>${F.length} résultat(s)${PROF.classe ? " de la classe " + esc(PROF.classe) : ""}. Format CSV pour Excel : séparateur « ; », UTF-8.</p>
+      <p><button class="btn prim" type="button" id="dl-csv">⬇️ Télécharger ${esc(nom)}</button></p>
+      <p class="muted" style="font-size:16px">Si le téléchargement ne démarre pas, copie le texte ci-dessous et colle-le dans Excel (cellule A1).</p>
+      <textarea class="csv" id="ta-csv" readonly>${esc(csv)}</textarea>
+      <p><button class="btn" type="button" id="cp-csv">📋 Copier le texte</button> <span id="cp-msg" role="status"></span></p>`,
+    boutons: [{ label: "Fermer", cls: "sombre" }],
+    auOuvert: c => {
+      c.querySelector("#dl-csv").addEventListener("click", async () => {
+        const r = await telecharger(nom, csv), m = c.querySelector("#cp-msg");
+        m.textContent = r === "ok" ? "✅ Fichier enregistré." : r === "refus" ? "Téléchargement annulé." : r === "echec" ? "❌ Téléchargement impossible ici : utilise « Copier le texte »." : "";
+      });
+      c.querySelector("#cp-csv").addEventListener("click", async () => { const ok = await copier(csv, c.querySelector("#ta-csv")); c.querySelector("#cp-msg").textContent = ok ? "✅ Copié." : "❌ Copie impossible : sélectionne le texte à la main."; });
+    },
+  });
+}
+function confirmerEffacement() {
+  const n = Stock.lire(CLE_RESULTATS, []).length;
+  ouvrirModale({
+    titre: "🗑️ Effacer tous les résultats ?",
+    html: `<p>Les <b>${n} résultat(s)</b> enregistrés sur cet appareil seront supprimés. Cette action est définitive.</p><p class="muted">Pense à exporter le CSV avant.</p>`,
+    boutons: [{ label: "Annuler", cls: "sombre" }, { label: "Oui, tout effacer", cls: "danger", action: () => { Stock.ecrire(CLE_RESULTATS, []); rendreProf(); } }],
+  });
+}
+function brancherProf() {
+  const p = $("#prof");
+  p.addEventListener("click", e => {
+    const b = e.target.closest("[data-prof]");
+    if (b) { const a = b.dataset.prof; if (a === "csv") exporterCSV(); else if (a === "effacer") confirmerEffacement(); else if (a === "retour") retourAccueil(); return; }
+    const t = e.target.closest("[data-tri]");
+    if (t) { const k = t.dataset.tri; PROF.sens = PROF.tri === k ? -PROF.sens : (["note", "date", "indices", "duree"].includes(k) ? -1 : 1); PROF.tri = k; rendreProf(); return; }
+    const tr = e.target.closest("tr[data-id]"); if (tr) detailResultat(tr.dataset.id);
+  });
+  p.addEventListener("keydown", e => { const tr = e.target.closest && e.target.closest("tr[data-id]"); if (tr && e.key === "Enter") detailResultat(tr.dataset.id); });
+  p.addEventListener("change", e => { if (e.target.id === "f-classe") { PROF.classe = e.target.value; rendreProf(); } });
+}
+
+/* =====================================================================
+   VÉRIFICATION DES DONNÉES (résultat dans la console du navigateur)
+   ===================================================================== */
+function verifierScenarios() {
+  const pb = [];
+  SCENARIOS.forEach((sc, i) => {
+    if (sc.regle && !REGLES[sc.regle]) pb.push(`Scénario ${i + 1} : règle inconnue « ${sc.regle} »`);
+    sc.etapes.forEach((et, j) => {
+      const ici = `Scénario ${i + 1}, étape ${j + 1}`;
+      if (!TYPES[et.type]) { pb.push(`${ici} : type inconnu « ${et.type} »`); return; }
+      if (et.regle && !REGLES[et.regle]) pb.push(`${ici} : règle inconnue « ${et.regle} »`);
+      if (et.type === "lot") {
+        const a = lotAttendu(et);
+        if (!a.prelever) pb.push(`${ici} : aucun lot conforme à prélever`);
+        else if (a.tri.length > 1) { const d = l => [l.date ? parseDate(l.date).getTime() : 0, parseDate(l.recu).getTime()].join("|"); if (d(a.tri[0]) === d(a.tri[1])) pb.push(`${ici} : deux lots à égalité, réponse ambiguë`); }
+      }
+      if (et.type === "qcm" && !et.multiple && et.choix.filter(c => c.ok).length !== 1) pb.push(`${ici} : QCM à choix unique sans une seule bonne réponse`);
+      if (et.type === "zone") et.produits.forEach(p => { if (!ZONES_RESERVE.some(z => z.id === p.cible)) pb.push(`${ici} : zone inconnue « ${p.cible} »`); });
+      if (et.type === "rayon") et.produits.forEach(p => { if (!RAYONS.some(z => z.id === p.cible)) pb.push(`${ici} : rayon inconnu « ${p.cible} »`); });
+      if (et.type === "chasse") et.elements.forEach(e => { if (!DESSINS[e.id]) pb.push(`${ici} : pas de dessin pour « ${e.id} »`); });
+    });
+  });
+  if (pb.length) console.warn("⚠️ Vérification des scénarios :\n" + pb.join("\n")); else console.info(`✅ ${N} scénarios vérifiés.`);
+  return pb;
+}
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+function demarrer() {
+  $("#nom-magasin").textContent = NOM_MAGASIN;
+  $("#in-classe").innerHTML = CLASSES.map(c => `<option>${esc(c)}</option>`).join("");
+  $("#stock-off").hidden = Stock.dispo;
+  $("#form-acc").addEventListener("submit", e => {
+    e.preventDefault();
+    const prenom = $("#in-prenom").value.trim().replace(/\s+/g, " "), classe = $("#in-classe").value;
+    if (prenom.length < 2) { $("#err-prenom").textContent = "❌ Écris ton prénom (2 lettres minimum)."; $("#in-prenom").focus(); return; }
+    $("#err-prenom").textContent = "";
+    const cle = cleJoueur(prenom, classe), P = Stock.lire(CLE_PARTIES, {});
+    if (P[cle]) {
+      const p = P[cle];
+      ouvrirModale({
+        titre: "Partie en cours",
+        html: `<p>Une partie non terminée existe pour <b>${esc(p.prenom)}</b> (${esc(p.classe)}).</p><p>Tu étais au <b>scénario ${Math.min(p.s + 1, N)} sur ${N}</b>.</p>`,
+        boutons: [
+          { label: "🔄 Recommencer", action: () => { nouvellePartie(prenom, classe); } },
+          { label: "▶️ Reprendre", cls: "prim", action: () => { J = p; lancer(); } },
+        ],
+      });
+    } else nouvellePartie(prenom, classe);
+  });
+  $("#lien-prof").addEventListener("click", ouvrirCodeProf);
+  $("#b-lexique").addEventListener("click", ouvrirLexique);
+  $("#b-carnet").addEventListener("click", ouvrirCarnet);
+  $("#m-x").addEventListener("click", fermerModale);
+  $("#voile").addEventListener("click", e => { if (e.target.id === "voile" && M.fermable) fermerModale(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && M.ouvert && M.fermable) fermerModale(); });
+  $("#fin").addEventListener("click", e => {
+    const b = e.target.closest("[data-fin]"); if (!b) return;
+    if (b.dataset.fin === "imprimer") {
+      try { window.print(); } catch (err) {}
+      let encadre = false; try { encadre = window.self !== window.top; } catch (err) { encadre = true; }
+      if (encadre) $("#fin .boutons-fin .muted").textContent = "Ici, l'impression est bloquée. Ouvre le fichier HTML de l'application dans le navigateur pour imprimer, ou fais une capture d'écran.";
+    }
+    else retourAccueil();
+  });
+  brancherJeu(); brancherProf();
+  window.addEventListener("pagehide", sauver);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sauver(); });
+  verifierScenarios();
+  try { if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then(d => { DL = d; }).catch(() => {}); } catch (e) {}
+}
+demarrer();
+</script>
+</body>
+</html>
